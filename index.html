@@ -360,7 +360,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.10.1';
+  var APP_VERSION = '1.10.2';
   // Five Year Plan (v32): the routine starts Monday 28 December 2026 and the plan runs to Sunday 26 December 2031.
   var PLAN_START = '2026-12-28', PLAN_END = '2031-12-26';
   // Two kinds of day. Walk days (Tue, Thu, Sat, Sun): 4 h 55 normal rate + 1 h home trip. Gym days (Mon, Wed, Fri): 4 h 15 normal rate + 2 h destination trips (to the gym, then home).
@@ -576,7 +576,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   function fyLabel(y) { return y + '–' + String(y + 1).slice(2); }
   function quarterOf(dateStr) { var p = dateStr.split('-'), m = +p[1], y = +p[0]; var q = m >= 7 && m <= 9 ? 1 : m >= 10 ? 2 : m <= 3 ? 3 : 4; return { fy: fyStartYear(dateStr), q: q }; }
   var Q_NAMES = { 1: 'Jul–Sep', 2: 'Oct–Dec', 3: 'Jan–Mar', 4: 'Apr–Jun' };
-  function qDue(fy, q) { return q === 1 ? '28 Oct ' + fy : q === 2 ? '28 Feb ' + (fy + 1) : q === 3 ? '28 Apr ' + (fy + 1) : '28 Jul ' + (fy + 1); }
+  // Lodged by the tax agent: ATO lodgment program dates for quarterly BAS lodged electronically (2026–27 dates; the ATO confirms each year).
+  function qDue(fy, q) { return q === 1 ? '25 Nov ' + fy : q === 2 ? '28 Feb ' + (fy + 1) : q === 3 ? '26 May ' + (fy + 1) : '25 Aug ' + (fy + 1); }
   function qRange(fy, q) { var s = q === 1 ? [fy, 7] : q === 2 ? [fy, 10] : q === 3 ? [fy + 1, 1] : [fy + 1, 4]; var a = s[0] + '-' + pad(s[1]) + '-01'; var e = s[1] + 3 > 12 ? (s[0] + 1) + '-01-01' : s[0] + '-' + pad(s[1] + 3) + '-01'; return [a, e]; }
   function incomeTax(ti, fy) {
     var low = fy >= 2027 ? 0.14 : 0.15; if (fy < 2026) low = 0.16;
@@ -1158,8 +1159,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
 
   // 1. Plan to-dos from the Five Year Plan v33: [id, due (or '' for any time), when, title, note, area]. BAS and scholarship rounds are added below.
   var TODOS = [
+    ['opening-balances', '2026-12-28', '', 'Enter each bank account\'s opening balance', 'Money → Bank accounts → Start: ANZ Plus Everyday and Savings (tax), the balance at the start of the day.', 'money'],
     ['weigh-first', '2026-12-27', '', 'First weigh-in and waist measure', 'Weight Loss Plan: Sunday morning, before breakfast.', 'health'],
-    ['gp-check', '', 'Any time', 'GP check from the Weight Loss Plan', 'It also covers the walking pace and any knee soreness.', 'health'],
+    ['gp-check', '', 'Any time', 'Book the GP check from the Weight Loss Plan', 'Not booked yet. It also covers the walking pace and any knee soreness. Add the date as your own to-do once it is booked.', 'health'],
     ['affinity-quote', '', 'Any time', 'Ask for the Uber Affinity pay-per-km insurance quote', 'In the Uber Driver app. Enter it under Money → Car handover → Insurance quotes.', 'money'],
     ['anytime-notice', '2027-01-15', '', 'Send written notice to Anytime Fitness Rhodes', 'Once your summer earnings land. Ask whether they will lower the fee (about $172). If it slips, notice by Sun 18 Apr 2027 ends it free on 18 May.', 'money'],
     ['anytime-debit', '2027-02-14', '', 'Cancel the Anytime Fitness direct debit', 'Once the club confirms the end date. Keep enough in the account for the last debits and the fee.', 'money'],
@@ -1189,8 +1191,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   ];
   function basTodos() {
     var out = [];
-    for (var y = 2027; y <= 2031; y++) [['02-28', 'October to December'], ['04-28', 'January to March'], ['07-28', 'April to June'], ['10-28', 'July to September']].forEach(function (q) {
-      out.push(['bas-' + y + '-' + q[0].slice(0, 2), y + '-' + q[0], '', 'Lodge the BAS for ' + q[1] + ' and pay it from the tax account', 'Figures on Money → BAS. Go by the date on each BAS if it differs.', 'money']);
+    // Your tax agent lodges each BAS by the ATO lodgment program date; the records go to the agent about two weeks before.
+    for (var y = 2027; y <= 2031; y++) [['02-28', 'October to December'], ['05-26', 'January to March'], ['08-25', 'April to June'], ['11-25', 'July to September']].forEach(function (q) {
+      var due = y + '-' + q[0], rec = ymd(addDays(parseYmd(due), -14));
+      out.push(['basrec-' + due.slice(0, 7), rec, '', 'Send your ' + q[1] + ' records to your tax agent', 'Driving stints, expenses and the Uber statements (Money → BAS shows the figures), so the agent can lodge by ' + shortDate(due) + '.', 'money']);
+      out.push(['bas-' + due.slice(0, 7), due, '', 'BAS for ' + q[1] + ' lodged by your tax agent, and paid from the tax account', 'Lodgment program date for electronic lodgment; the ATO confirms the dates each year.', 'money']);
     });
     return out;
   }
@@ -2221,7 +2226,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
 
     // BAS — current quarter plus earlier quarters with entries
     var cq = quarterOf(key), r = qRange(cq.fy, cq.q), f = taxFigures(r[0], r[1]), qSet = setAsideBetween(r[0], r[1]);
-    var basCard = '<section class="card"><div class="card-head"><h3 class="heading">BAS · ' + Q_NAMES[cq.q] + ' ' + (cq.q <= 2 ? cq.fy : cq.fy + 1) + '</h3><span class="caption">Due ' + qDue(cq.fy, cq.q) + '</span></div>' +
+    var basCard = '<section class="card"><div class="card-head"><h3 class="heading">BAS · ' + Q_NAMES[cq.q] + ' ' + (cq.q <= 2 ? cq.fy : cq.fy + 1) + '</h3><span class="caption">Due ' + qDue(cq.fy, cq.q) + ' (tax agent)</span></div>' +
       warnList(f) +
       '<div class="kv">' +
       kvRow('G1 Total sales (gross fares, incl. GST)', money(f.g1, true)) +
