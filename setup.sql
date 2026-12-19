@@ -268,3 +268,15 @@ alter table public.ledger enable row level security;
 drop policy if exists "own ledger" on public.ledger;
 create policy "own ledger" on public.ledger for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 alter table public.expenses add column if not exists account text not null default 'everyday';
+
+-- Picks that follow your account (app version 1.9): daily target, theme, shopping-list ticks.
+create table if not exists public.settings (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  key text not null,
+  value text,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, key)
+);
+alter table public.settings enable row level security;
+drop policy if exists "own settings" on public.settings;
+create policy "own settings" on public.settings for all using (auth.uid() = user_id) with check (auth.uid() = user_id);

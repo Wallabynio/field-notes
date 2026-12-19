@@ -360,7 +360,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.8.0';
+  var APP_VERSION = '1.9.0';
   // Five Year Plan (v32): the routine starts Monday 28 December 2026 and the plan runs to Sunday 26 December 2031.
   var PLAN_START = '2026-12-28', PLAN_END = '2031-12-26';
   // Two kinds of day. Walk days (Tue, Thu, Sat, Sun): 4 h 55 normal rate + 1 h home trip. Gym days (Mon, Wed, Fri): 4 h 15 normal rate + 2 h destination trips (to the gym, then home).
@@ -698,9 +698,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   // Writes change raw on the phone at once, then go to a queue that syncs to the database (and waits when there is no signal).
   var state = { shifts: [], oldShifts: [], stints: [], expenses: [], days: {}, tax: {}, logbook: [], body: {}, assessments: [], results: {},
     cashouts: [], months: {}, bills: [], machines: {}, gymSets: [], walks: [], foodBuys: [], ledger: [],
-    tab: 'today', saving: true, ready: false, dbV2: true, dbV3: true, dbV4: true, dbV5: true, offline: false };
-  var TABLE_LIST = ['shifts', 'expenses', 'days', 'tax_weeks', 'logbook', 'body', 'assessments', 'subject_results', 'stints', 'cashouts', 'uber_months', 'bills', 'machines', 'gym_sets', 'walks', 'food_buys', 'ledger'];
-  var PK = { days: ['date'], tax_weeks: ['week_start'], body: ['date'], subject_results: ['code'], uber_months: ['month'], machines: ['key'] };
+    tab: 'today', saving: true, ready: false, dbV2: true, dbV3: true, dbV4: true, dbV5: true, dbV6: true, offline: false };
+  var TABLE_LIST = ['shifts', 'expenses', 'days', 'tax_weeks', 'logbook', 'body', 'assessments', 'subject_results', 'stints', 'cashouts', 'uber_months', 'bills', 'machines', 'gym_sets', 'walks', 'food_buys', 'ledger', 'settings'];
+  var PK = { days: ['date'], tax_weeks: ['week_start'], body: ['date'], subject_results: ['code'], uber_months: ['month'], machines: ['key'], settings: ['key'] };
   var raw = {}; TABLE_LIST.forEach(function (t) { raw[t] = []; });
 
   var sb = null, user = null;
@@ -786,7 +786,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   var queue = []; try { queue = JSON.parse(localStorage.getItem('fn-queue') || '[]'); } catch (x) { queue = []; }
   function persist() {
     try { localStorage.setItem('fn-queue', JSON.stringify(queue)); } catch (x) {}
-    try { if (user) localStorage.setItem('fn-cache', JSON.stringify({ user: user.id, raw: raw, flags: [state.dbV2, state.dbV3, state.dbV4, state.dbV5] })); } catch (x) {}
+    try { if (user) localStorage.setItem('fn-cache', JSON.stringify({ user: user.id, raw: raw, flags: [state.dbV2, state.dbV3, state.dbV4, state.dbV5, state.dbV6] })); } catch (x) {}
   }
   function matches(row, op) {
     if (op.id) return row.id === op.id;
@@ -846,9 +846,37 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     document.querySelector('.nav').style.display = show ? 'none' : '';
   }
 
+  // Picks that follow the account: the daily-target step, the theme and the shopping-list ticks.
+  // Each is also kept on the phone, so the app opens with it before signing in or without signal.
+  var SYNC_KEYS = ['fn-step', 'fn-theme', 'fn-shop3'];
+  function localPref(k) { try { return localStorage.getItem(k); } catch (x) { return null; } }
+  function setLocalPref(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (x) {} }
+  function queuePref(k, v) {
+    var op = { t: 'settings', a: 'upsert', row: { key: k, value: v, updated_at: new Date().toISOString() } };
+    applyLocal(op); queue.push(op); persist();
+  }
+  function setPref(k, v) {
+    setLocalPref(k, v);
+    if (sb && user && state.dbV6) { queuePref(k, v); flush(); }
+  }
+  function syncPrefs() {
+    if (!sb || !user || !state.dbV6) return;
+    var sent = false;
+    SYNC_KEYS.forEach(function (k) {
+      var row = (raw.settings || []).filter(function (r) { return r.key === k; })[0], local = localPref(k);
+      if (row) {
+        if (row.value === local) return;
+        setLocalPref(k, row.value);
+        if (k === 'fn-theme' && window.fnApplyTheme) window.fnApplyTheme(true);
+        if (k === 'fn-shop3') { try { shopState = JSON.parse(row.value || '{}'); } catch (x) { shopState = {}; } }
+      } else if (local != null) { queuePref(k, local); sent = true; } // first time: keep the pick already on this phone
+    });
+    if (sent) flush();
+  }
+
   function loadCache() {
     try { var c = JSON.parse(localStorage.getItem('fn-cache') || 'null'); if (!c || !user || c.user !== user.id) return false;
-      TABLE_LIST.forEach(function (t) { raw[t] = c.raw[t] || []; }); if (c.flags) { state.dbV2 = c.flags[0]; state.dbV3 = c.flags[1]; state.dbV4 = c.flags[2]; state.dbV5 = c.flags[3] !== false; }
+      TABLE_LIST.forEach(function (t) { raw[t] = c.raw[t] || []; }); if (c.flags) { state.dbV2 = c.flags[0]; state.dbV3 = c.flags[1]; state.dbV4 = c.flags[2]; state.dbV5 = c.flags[3] !== false; state.dbV6 = c.flags[4] !== false; }
       derive(); state.ready = true; return true; } catch (x) { return false; }
   }
   function loadAll() {
@@ -865,14 +893,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       }
       state.offline = false;
       state.dbV2 = !res[4].error; state.dbV3 = !res[5].error; state.dbV4 = !res[6].error && !res[7].error;
-      state.dbV5 = res.slice(8).every(function (r) { return !r.error; });
+      state.dbV5 = res.slice(8, 17).every(function (r) { return !r.error; }); state.dbV6 = !res[17].error;
       TABLE_LIST.forEach(function (t, i) { raw[t] = res[i].error ? [] : res[i].data; });
       if (queue.length) queue.forEach(applyLocal);
       if (state.dbV4 && !raw.assessments.length && !seedDone()) {
         markSeeded(); seedRows(ymd(now())).forEach(function (a) { write({ t: 'assessments', a: 'insert', row: Object.assign({ id: uuid() }, assessRow(a)) }); });
       }
       if (!state.dbV4) raw.assessments = seedRows(ymd(now())).map(function (a) { return Object.assign({ id: a.id }, assessRow(a)); });
-      derive(); persist();
+      derive(); persist(); syncPrefs();
       var first = !state.ready; state.ready = true; render(first);
     }, function () { state.offline = true; if (!state.ready) loadCache(); render(); });
   }
@@ -1078,6 +1106,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   function notice() {
     if (state.offline || queue.length) return '<div class="notice">' + (queue.length ? 'No signal: ' + queue.length + ' change' + (queue.length === 1 ? '' : 's') + ' saved on this phone. They sync by themselves when you are back online.' : 'No signal: showing what is saved on this phone.') + '</div>';
     if (state.saving && state.dbV4 && !state.dbV5) return '<div class="notice">Driving stints, the Uber balance, bank accounts, bills, food prices, gym sets, walks and check-ins can\'t be saved yet. The database needs its one-time update for version 1.1.</div>';
+    if (state.saving && state.dbV5 && !state.dbV6) return '<div class="notice">Your daily target, theme and shopping ticks are kept on this phone only. The database needs its one-time update for version 1.9 to share them with your other devices.</div>';
     if (state.saving && state.dbV2 && !state.dbV3) return '<div class="notice">Weigh-ins can\'t be saved yet. The database needs its one-time update for this version.</div>';
     if (state.saving) return state.dbV2 ? '' : '<div class="notice">Tax, BAS and logbook details can\'t be saved yet. The database needs its one-time update.</div>';
     return '<div class="notice">Not connected to your database yet, so entries are not saved. Finish the setup steps to switch saving on.</div>';
@@ -1719,12 +1748,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
         '<div class="btn-row"><button type="button" class="btn btn-secondary btn-small" data-shop-clear="1">Clear ticks</button><button type="button" class="btn btn-primary btn-small" data-act="close">Done</button></div>';
     }
     openSheet(body());
-    sheet.onchange = function (e) { var id = e.target.getAttribute && e.target.getAttribute('data-shop-item'); if (!id) return; shopState[id] = e.target.checked; try { localStorage.setItem('fn-shop3', JSON.stringify(shopState)); } catch (x) {} e.target.closest('.check').classList.toggle('done', e.target.checked); };
+    sheet.onchange = function (e) { var id = e.target.getAttribute && e.target.getAttribute('data-shop-item'); if (!id) return; shopState[id] = e.target.checked; setPref('fn-shop3', JSON.stringify(shopState)); e.target.closest('.check').classList.toggle('done', e.target.checked); };
     sheet.onclick = function (e) {
       var st = e.target.closest('[data-shop-store]'); if (st) { shopStore = st.getAttribute('data-shop-store'); sheet.innerHTML = body(); return; }
       var bt = e.target.closest('[data-buy]'); if (bt) { var v = bt.getAttribute('data-buy'), it = v === 'extra' ? null : SHOP[shopStore][+v]; closeSheet(); boughtSheet(shopStore, it); return; }
       var bd = e.target.closest('[data-buy-del]'); if (bd) { if (!confirmDel(bd)) return; write({ t: 'food_buys', a: 'delete', id: bd.getAttribute('data-buy-del') }); sheet.innerHTML = body(); return; }
-      if (e.target.closest('[data-shop-clear]')) { shopState = {}; try { localStorage.removeItem('fn-shop3'); } catch (x) {} sheet.innerHTML = body(); }
+      if (e.target.closest('[data-shop-clear]')) { shopState = {}; setPref('fn-shop3', '{}'); sheet.innerHTML = body(); }
     };
   }
 
@@ -2008,7 +2037,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       return '<div class="row"><div class="row-main"><span class="row-title">Stipend + ' + s[0] + ' driving day' + (s[0] === 1 ? '' : 's') + ' at ' + money(215) + '</span><span class="row-sub">Stipend about ' + money(779) + ' a week, tax free. Driving ' + money(s[1]) + ' a week (' + s[5] + '), car and business costs ' + money(s[2], true) + ', GST set aside ' + money(s[3], true) + ', income tax ' + money(0) + ' (driving profit stays under the $18,200 tax-free threshold); spare ' + money(s[4], true) + ' a week.</span></div><span></span><span></span></div>';
     }).join('');
     return '<section class="card"><div class="card-head"><h3 class="heading">Daily target, step by step</h3><span class="caption">' + (mine ? 'now ' + money(dayTarget(d)) + ' a day' : money(220) + ' a day in 2027') + '</span></div>' +
-      '<p class="body" style="margin:0">' + (mine ? 'Lower the target only once a step\'s trigger has happened. Today and the timetable then finish the day earlier. Your choice is kept on this phone.' : 'The Splend year stays at ' + money(220) + ' a day. Steps can be chosen once the car is yours (from 20 December 2027).') + '</p>' +
+      '<p class="body" style="margin:0">' + (mine ? 'Lower the target only once a step\'s trigger has happened. Today and the timetable then finish the day earlier. ' + (sb && user && state.dbV6 ? 'Your choice follows your account onto every device.' : 'Your choice is kept on this phone until the one-time database update for version 1.9 is done.') : 'The Splend year stays at ' + money(220) + ' a day. Steps can be chosen once the car is yours (from 20 December 2027).') + '</p>' +
       '<div class="list">' + rows + '</div><h4 class="eyebrow">Once a scholarship starts (July 2029 at the earliest as a PhD candidate)</h4><div class="list">' + stip + '</div>' +
       '<span class="caption">From the Five Year Plan: each $10 a day less costs about $28 a week in cash, because costs and the set-aside fall too. Check the stipend-phase tax with your accountant.</span></section>';
   }
@@ -2971,14 +3000,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     else if (act === 'acct-ato') ledgerSheet('ato');
     else if (act === 'gym-log') gymLogSheet(b.getAttribute('data-v'));
     else if (act === 'machines') machinesSheet();
-    else if (act === 'step') { try { localStorage.setItem('fn-step', b.getAttribute('data-v')); } catch (x) {} render(); toast('Daily target ' + money(dayTarget(now())) + ' a day'); }
+    else if (act === 'step') { setPref('fn-step', b.getAttribute('data-v')); render(); toast('Daily target ' + money(dayTarget(now())) + ' a day'); }
     else if (act === 'walk-start') { try { localStorage.setItem('fn-walk-start', String(Date.now())); } catch (x) {} render(); toast('Walk timer started'); }
     else if (act === 'walk-stop') { var st0 = walkStart(); walkSheet(st0 ? Math.max(1, Math.round((Date.now() - st0) / 60000)) : null); }
     else if (act === 'walk-cancel') { try { localStorage.removeItem('fn-walk-start'); } catch (x) {} render(); }
     else if (act === 'walk-log') walkSheet(null);
     else if (act === 'check') { if (!need5()) return; var pt = {}; pt[b.getAttribute('data-f')] = parseInt(b.getAttribute('data-v'), 10); setDay(key, pt); }
     else if (act === 'close') closeSheet();
-    else if (act === 'theme') { try { localStorage.setItem('fn-theme', b.getAttribute('data-v')); } catch (x) {} if (window.fnApplyTheme) window.fnApplyTheme(true); render(); }
+    else if (act === 'theme') { setPref('fn-theme', b.getAttribute('data-v')); if (window.fnApplyTheme) window.fnApplyTheme(true); render(); }
     else if (act === 'export') exportData();
     else if (act === 'signout') { if (sb) sb.auth.signOut(); }
     else if (act === 'ex') { var v = b.getAttribute('data-v'); setDay(key, { exercise: v || null }); toast(v ? (v === 'gym' ? 'Gym logged' : 'Walk logged') : 'Exercise cleared'); }

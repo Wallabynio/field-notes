@@ -37,3 +37,7 @@ Run once: Supabase → SQL Editor → New query → paste `update-v0.5.sql` → 
 ## Update for versions 1.1–1.2 (driving stints, Uber balance, statements, bills, food prices, bank accounts, gym, walks, check-in, offline)
 
 Run once: Supabase → SQL Editor → New query → paste `update-v1.1.sql` → Run. One script covers versions 1.1 to 1.2. Until then the app shows a notice and the new entries are not saved. After it runs: Money → Bank accounts → Start, once for each account, with the balance at the start of the first day. Older shifts stay and keep counting. The app now also keeps a copy on the phone (`sw.js`), so it opens and saves without signal and syncs later.
+
+## Update for version 1.9 (your picks follow your account)
+
+Run once: Supabase → SQL Editor → New query → paste `update-v1.9.sql` → Run (accept the "destructive operations" warning — it only refers to the privacy rule on the new table). It adds one table and changes nothing you have logged. Until then the app works as before and shows a notice: the daily target, the theme and the shopping-list ticks stay on each phone. After it runs, the first device that opens the app saves the picks it already has to your account, and every other device then follows them.
