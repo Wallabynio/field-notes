@@ -360,27 +360,40 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.5.0';
-  var PLAN_START = '2026-12-20';               // Sunday: first dinner. Week 1 starts Monday 21 Dec 2026, 52 weeks before the Splend subscription ends (Mon 20 Dec 2027)
-  var NORMAL_MIN = 300, HOMEWARD_MIN = 60;      // 5 h + 1 h per day
-  var DRIVE_TARGET_MIN = NORMAL_MIN + HOMEWARD_MIN; // 6 h
-  var EQ_HOURS = (NORMAL_MIN + HOMEWARD_MIN * 2 / 3) / 60; // normal-rate-equivalent hours a day
-  var WEEK_DRIVE_MIN = DRIVE_TARGET_MIN * 7;   // 42 h
-  var WEEK_STUDY_MIN = 1260;                    // 21 h (3 h a day)
-  var DAY_TARGET = 220, DAY_BREAKEVEN = 214.98;  // receipts after platform fees
+  var APP_VERSION = '1.6.0';
+  // Five Year Plan (v32): the routine starts Monday 28 December 2026 and the plan runs to Sunday 26 December 2031.
+  var PLAN_START = '2026-12-28', PLAN_END = '2031-12-26';
+  // Two kinds of day. Walk days (Tue, Thu, Sat, Sun): 4 h 55 normal rate + 1 h home trip. Gym days (Mon, Wed, Fri): 4 h 15 normal rate + 2 h destination trips (to the gym, then home).
+  var DRIVE_DAY = { walk: { normal: 295, dest: 60 }, gym: { normal: 255, dest: 120 } };
+  var EQ_HOURS = (295 + 60 * 2 / 3) / 60;      // 5 h 35 normal-rate equivalent, the same on both kinds of day
+  var WEEK_DRIVE_MIN = 2545;                    // 42 h 25 min online (4 walk days × 5 h 55 + 3 gym days × 6 h 15)
+  var WEEK_STUDY_MIN = 1330;                    // 22 h 10 min (3 h 10 a day)
+  var DAY_TARGET = 220;                         // receipts after platform fees
   var WEEK_TARGET = DAY_TARGET * 7;              // $1,540
   var TAX_WEEKLY = 171.56;                       // at target: GST 85.30 + income tax 69.20 + Medicare 17.06
   var TAX_DAILY = TAX_WEEKLY / 7;
   var TAX_MARGINAL = 1 / 11 + 0.30 / 1.1 + 0.02 / 1.1; // 38.2% of each dollar above (or below) target
-  var DAY_START = 330, DAY_END = 1290;          // 5:30 am – 9:30 pm
+  var DAY_START = 360, DAY_END = 1320;          // 6:00 am – 10:00 pm
   var BUDGET_BIZ = [
     ['Splend', 449.01], ['Charging ($35 × 7)', 245], ['Car cleaning', 35], ['Vodafone ($160.17/month)', 36.96]
   ];
   var BUDGET_TAX = [['GST provision', 85.30], ['Income-tax provision', 69.20], ['Medicare provision', 17.06]];
-  var BUDGET_PERSONAL = [
-    ['Rent', 310], ['Food and coffee', 165], ['Utilities', 40], ['Claude AI ($30/month)', 6.92], ['Anytime Fitness', 25.95],
-    ['Higgsfield ($48.25/month)', 11.13], ['Microsoft 365 ($48.55/month)', 11.20], ['Apple One ($24.95/month)', 5.76]
-  ];
+  // Personal costs. Until Anytime Fitness ends (about Sun 14 Feb 2027) you pay both gyms and have iCloud+ instead of Apple One:
+  // $578.04 a week, cash extra $24.43 at the target, break-even $214.36 a day. From the week of Mon 15 Feb 2027: one gym, Apple One back,
+  // $557.51 a week, cash extra $44.96, break-even about $209.61 a day (each $1 of fares below target costs about 61.8c of cash extra).
+  var BOTH_GYMS_UNTIL = '2027-02-15';           // first Monday with Virgin Active only
+  function bothGyms(d) { return ymd(weekStart(d || now())) < BOTH_GYMS_UNTIL; }
+  function budgetPersonal(d) {
+    var both = bothGyms(d);
+    return [['Rent', 310], ['Food and coffee', 145], ['Utilities', 40], ['Claude AI ($30/month)', 6.92]]
+      .concat(both ? [['Anytime Fitness (until about 14 Feb 2027)', 25.95]] : [])
+      .concat([['Virgin Active ($55/fortnight)', 27.50], ['Higgsfield ($48.25/month)', 11.13], ['Microsoft 365 ($48.55/month)', 11.20]])
+      .concat(both ? [['iCloud+ ($1.49/month)', 0.34]] : [['Apple One ($24.95/month)', 5.76]]);
+  }
+  function cashExtraPlan(d) { return bothGyms(d) ? 24.43 : 44.96; }
+  function dayBreakeven(d) { return bothGyms(d) ? 214.36 : 209.61; }
+  function gymWeek(d) { return bothGyms(d) ? 53.45 : 27.50; }
+  function subsWeek(d) { return 6.92 + 11.13 + 11.20 + (bothGyms(d) ? 0.34 : 5.76); }
   // Weekly menu. Index 0 = Sunday. Lunch = yesterday's dinner. All quantities in g and mL.
   // Dinner quantities make 2 portions (tonight + tomorrow's lunch); kcal and protein are per portion.
   function eggs(day, name, desc, ingr, steps) { return { name: name, desc: desc, kcal: 366, protein: 25, time: '10 min', photo: 'eggs', serves: day + ' breakfast',
@@ -397,60 +410,54 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   var EGGS_FRI = eggs('Friday', 'Fried eggs with grilled tomato', '3 fried eggs, pan-grilled tomato, 1 slice wholegrain',
     [['100 g', 'tomato (1 medium), halved'], ['3 mL', 'olive oil']],
     ['Heat the oil in a non-stick pan over medium heat.', 'Put the tomato halves in cut side down, 2 min.', 'Crack the eggs into the pan beside them. Cover with a lid and cook 3 min until the whites are set.']);
-  var OATS = { name: 'Overnight oats with berries', desc: 'Oats, light milk, chia, berries, soaked overnight', kcal: 464, protein: 20, time: '5 min the night before', photo: 'oats',
-    serves: 'Breakfast. Make it at 7:40 pm the night before, while packing',
-    ingredients: [['60 g', 'rolled oats'], ['250 mL', 'light milk'], ['15 g', 'chia seeds'], ['100 g', 'frozen mixed berries']],
-    steps: ['At 7:40 pm the night before: mix the oats, chia and milk in a lidded container.', 'Put the frozen berries on top, close the lid and refrigerate overnight.', 'Eat cold at 6:50 am. Stir first.'] };
-  var DINNERS = [
-    { name: 'Lemon-oregano chicken tray bake', desc: 'Chicken thigh, chickpeas, roast vegetables, tzatziki', kcal: 670, protein: 69, time: '40 min', photo: 'chicken',
-      ingredients: [['500 g', 'skinless chicken thigh fillets'], ['240 g', 'no-added-salt chickpeas, drained (1 × 400 g can)'], ['150 g', 'red capsicum'], ['250 g', 'zucchini'], ['100 g', 'red onion'], ['100 g', 'cherry tomatoes'], ['15 mL', 'olive oil'], ['1 (≈ 100 g)', 'lemon, zest and juice'], ['6 g', 'garlic (2 cloves)'], ['2 g', 'dried oregano'], ['150 g', 'Greek yoghurt (tzatziki)'], ['75 g', 'cucumber, grated (tzatziki)'], ['3 g', 'garlic (tzatziki)'], ['10 mL', 'lemon juice (tzatziki)'], ['2 g', 'fresh dill (tzatziki)']],
-      steps: ['Heat the oven to 220 °C and line a large tray.', 'Cut the chicken into ≈ 40 g pieces and the vegetables to a similar size.', 'Toss chicken, chickpeas and vegetables with the oil, lemon zest and juice, garlic, oregano and pepper. Spread in one layer.', 'Roast 30–35 min, turning once, until the chicken is cooked through and the juices run clear.', 'Squeeze the grated cucumber dry and mix the tzatziki.', 'Split into 2 portions. Pack the tzatziki for lunch in a separate pot.'] },
-    { name: 'Salmon and potato salad', desc: 'Baked salmon, baby potatoes, beans, lemon dressing', kcal: 621, protein: 38, time: '35 min', photo: 'salmon',
-      ingredients: [['300 g', 'salmon (2 portions)'], ['500 g', 'baby potatoes'], ['200 g', 'green beans'], ['150 g', 'cherry tomatoes'], ['50 g', 'cucumber'], ['50 g', 'rocket'], ['15 mL', 'olive oil'], ['30 mL', 'lemon juice'], ['5 g', 'Dijon mustard'], ['2 g', 'fresh dill']],
-      steps: ['Halve the potatoes and boil 15 min. Add the beans for the last 4 min, then drain and cool.', 'Bake the salmon on a lined tray at 200 °C for 12–14 min.', 'Whisk the oil, lemon juice and mustard.', 'Halve the tomatoes and slice the cucumber; combine with potatoes, beans and rocket.', 'Flake the salmon over the top. Pack the dressing for lunch in a separate pot.'] },
-    { name: 'Thai beef salad with brown rice', desc: 'Seared rump, herbs, lime-chilli dressing', kcal: 632, protein: 54, time: '35 min', photo: 'beef',
-      ingredients: [['400 g', 'lean rump steak, fat trimmed'], ['120 g', 'brown rice (dry)'], ['150 g', 'cucumber'], ['100 g', 'carrot'], ['50 g', 'red onion'], ['100 g', 'cherry tomatoes'], ['50 g', 'cos lettuce'], ['10 g', 'fresh mint'], ['10 g', 'fresh coriander'], ['20 g', 'unsalted peanuts, crushed'], ['40 mL', 'lime juice (2 limes)'], ['5 mL', 'fish sauce'], ['5 g', 'fresh chilli'], ['5 mL', 'olive oil'], ['3 g', 'sugar']],
-      steps: ['Rinse and cook the rice, ≈ 25 min. Spread out to cool.', 'Pat the steak dry and sear in a hot pan 3–4 min each side. Rest 5 min, then slice thinly across the grain.', 'Slice the vegetables thinly and tear the herbs.', 'Whisk the lime juice, fish sauce, chilli, oil and sugar.', 'Layer rice, salad, beef and peanuts. Pack the dressing for lunch in a separate pot.'] },
-    { name: 'Lentil, pumpkin and baked tofu salad', desc: 'Roast pumpkin, crisp tofu, spinach, feta', kcal: 664, protein: 45, time: '40 min', photo: 'lentil',
-      ingredients: [['480 g', 'no-added-salt lentils, drained (2 × 400 g cans)'], ['300 g', 'firm tofu'], ['500 g', 'pumpkin, peeled'], ['150 g', 'baby spinach'], ['50 g', 'red onion'], ['50 g', 'reduced-fat feta'], ['20 mL', 'olive oil (15 mL roasting, 5 mL dressing)'], ['20 mL', 'lemon juice'], ['2 g', 'ground cumin'], ['2 g', 'smoked paprika']],
-      steps: ['Heat the oven to 220 °C.', 'Press the tofu between paper towels for 5 min, then cut it and the pumpkin into ≈ 2 cm cubes.', 'Toss tofu and pumpkin with 15 mL oil, cumin and paprika. Roast 30 min, turning once.', 'Rinse the lentils and slice the onion thinly.', 'Combine lentils, spinach, onion, pumpkin and tofu. Crumble the feta over and dress with the remaining oil and lemon.'] },
-    { name: 'Tuna pasta Niçoise', desc: 'Wholemeal pasta, tuna, beans, olives, lemon', kcal: 606, protein: 51, time: '25 min', photo: 'tuna',
-      ingredients: [['300 g', 'tuna in springwater, drained (1 × 425 g can)'], ['160 g', 'wholemeal pasta (dry)'], ['200 g', 'green beans'], ['150 g', 'cherry tomatoes'], ['50 g', 'red onion'], ['50 g', 'cucumber'], ['20 g', 'olives, rinsed'], ['20 mL', 'olive oil'], ['30 mL', 'lemon juice'], ['5 g', 'Dijon mustard'], ['5 g', 'parsley']],
-      steps: ['Cook the pasta 10–12 min, adding the beans for the last 4 min. Drain and rinse under cold water.', 'Halve the tomatoes and slice the onion and cucumber.', 'Whisk the oil, lemon juice and mustard.', 'Toss everything with the tuna, olives and parsley. Made to be eaten cold.'] },
-    { name: 'Pork loin, apple slaw and quinoa', desc: 'Pan-fried pork, red cabbage and apple slaw', kcal: 641, protein: 61, time: '30 min', photo: 'pork',
-      ingredients: [['400 g', 'pork loin steaks, fat trimmed'], ['120 g', 'quinoa (dry)'], ['240 mL', 'water (for the quinoa)'], ['250 g', 'red cabbage'], ['100 g', 'carrot'], ['50 g', 'spring onion'], ['1 (≈ 150 g)', 'apple'], ['100 g', 'Greek yoghurt'], ['5 g', 'Dijon mustard'], ['15 mL', 'lemon juice'], ['10 mL', 'olive oil']],
-      steps: ['Rinse the quinoa and simmer in the water, covered, 15 min. Rest 5 min.', 'Brush the pork with oil and pan-fry 4 min each side until just cooked. Rest 5 min and slice.', 'Shred the cabbage, grate the carrot, cut the apple into matchsticks and slice the spring onion.', 'Mix the yoghurt, mustard, lemon juice and pepper; toss through the slaw.', 'Divide quinoa, pork and slaw between 2 boxes.'] },
-    { name: 'Turkey meatballs with tabbouleh', desc: 'Baked turkey-zucchini meatballs, bulgur, herbs', kcal: 694, protein: 64, time: '40 min', photo: 'turkey',
-      ingredients: [['500 g', 'turkey mince'], ['150 g', 'zucchini, grated and squeezed'], ['6 g', 'garlic'], ['2 g', 'ground cumin'], ['5 g', 'parsley (meatballs)'], ['100 g', 'bulgur (dry)'], ['200 mL', 'boiling water (for the bulgur)'], ['150 g', 'tomatoes'], ['100 g', 'cucumber'], ['50 g', 'spring onion'], ['20 g', 'parsley'], ['10 g', 'mint'], ['15 mL', 'olive oil'], ['30 mL', 'lemon juice'], ['100 g', 'Greek yoghurt (sauce)'], ['3 g', 'garlic (sauce)'], ['10 mL', 'lemon juice (sauce)']],
-      steps: ['Heat the oven to 200 °C and line a tray.', 'Mix the mince, zucchini, garlic, cumin, parsley and pepper. Roll ≈ 16 balls of ≈ 40 g.', 'Bake 20 min until cooked through.', 'Pour the boiling water over the bulgur, cover for 15 min, then fluff with a fork.', 'Dice the tomatoes, cucumber and spring onion, chop the herbs, and mix into the bulgur with the oil and lemon.', 'Mix the yoghurt sauce. Pack it for lunch in a separate pot.'] }
-  ];
-  DINNERS.forEach(function (m) { m.serves = 'Makes 2 portions: tonight and tomorrow\'s lunch'; });
+  var OATS = { name: 'Overnight oats with yoghurt and berries', desc: 'Oats, light milk, Greek yoghurt, chia, berries, soaked overnight', kcal: 366, protein: 22, time: '5 min the night before', photo: 'oats',
+    serves: 'Breakfast on Tuesday, Thursday and Saturday. Make it at 8:20 pm the night before, while packing',
+    ingredients: [['40 g', 'rolled oats'], ['150 mL', 'light milk'], ['100 g', 'plain Greek yoghurt'], ['5 g', 'chia seeds'], ['100 g', 'frozen mixed berries']],
+    steps: ['At 8:20 pm the night before: mix the oats, chia, milk and yoghurt in a lidded container.', 'Put the frozen berries on top, close the lid and refrigerate overnight.', 'Eat cold at 7:30 am, after the walk. Stir first.'] };
+  // Four batch-cooked dinners (Sun, Tue, Wed, Fri). Dinner and the next day's lunch are always the same meal; Mon, Thu and Sat are reheat nights.
+  var CHICKEN = { name: 'Lemon-oregano chicken tray bake', desc: 'Chicken thigh, chickpeas, roast vegetables, tzatziki', kcal: 603, protein: 65, time: '45 min', photo: 'chicken', portions: 4,
+      serves: 'Makes 4 portions: Sunday dinner, Monday lunch and dinner, Tuesday lunch',
+      ingredients: [['1,000 g', 'skinless chicken thigh fillets'], ['480 g', 'chickpeas, drained and rinsed (2 × 400 g cans)'], ['300 g', 'red capsicum'], ['500 g', 'zucchini'], ['200 g', 'red onion'], ['200 g', 'cherry tomatoes'], ['10 mL', 'olive oil'], ['2 (≈ 200 g)', 'lemons, zest and juice'], ['12 g', 'garlic (4 cloves)'], ['4 g', 'dried oregano'], ['150 g', 'Greek yoghurt (tzatziki)'], ['150 g', 'cucumber, grated (tzatziki)'], ['6 g', 'garlic (tzatziki)'], ['20 mL', 'lemon juice (tzatziki)'], ['1 g', 'dried dill (tzatziki)']],
+      steps: ['Heat the oven to 220 °C and line two large trays.', 'Cut the chicken into ≈ 40 g pieces and the vegetables to a similar size.', 'Toss chicken, chickpeas and vegetables with the oil, lemon zest and juice, garlic, oregano and pepper. Spread in one layer over both trays.', 'Roast 30–35 min, swapping the trays halfway, until the chicken is cooked through and the juices run clear.', 'Squeeze the grated cucumber dry and mix the tzatziki; split it into 4 small pots.', 'Split into 4 portions. Three go in the fridge for Monday\'s lunch and dinner and Tuesday\'s lunch.'] };
+  var SALMON = { name: 'Salmon and potato salad', desc: 'Baked salmon, baby potatoes, beans, lemon dressing', kcal: 606, protein: 38, time: '35 min', photo: 'salmon', portions: 2,
+      serves: 'Makes 2 portions: Tuesday dinner, Wednesday lunch',
+      ingredients: [['300 g', 'salmon (2 portions)'], ['460 g', 'baby potatoes'], ['200 g', 'green beans'], ['150 g', 'cherry tomatoes'], ['50 g', 'cucumber'], ['50 g', 'rocket'], ['15 mL', 'olive oil'], ['30 mL', 'lemon juice'], ['5 g', 'Dijon mustard'], ['1 g', 'dried dill']],
+      steps: ['Halve the potatoes and boil 15 min. Add the beans for the last 4 min, then drain and cool.', 'Bake the salmon on a lined tray at 200 °C for 12–14 min.', 'Whisk the oil, lemon juice, mustard and dill.', 'Halve the tomatoes and slice the cucumber; combine with potatoes, beans and rocket.', 'Flake the salmon over the top. Pack the dressing for lunch in a separate pot.'] };
+  var CHILLI = { name: 'Beef and lentil chilli with brown rice', desc: 'Lean beef mince, lentils, tomatoes, brown rice', kcal: 605, protein: 56, time: '40 min', photo: 'beef', portions: 4,
+      serves: 'Makes 4 portions: Wednesday dinner, Thursday lunch and dinner, Friday lunch',
+      ingredients: [['800 g', 'lean beef mince (5% fat or less)'], ['480 g', 'lentils, drained and rinsed (2 × 400 g cans)'], ['800 g', 'diced tomatoes (2 × 400 g cans, no added salt if available)'], ['150 g', 'brown onion'], ['150 g', 'red capsicum'], ['100 g', 'carrot'], ['15 mL', 'olive oil'], ['9 g', 'garlic (3 cloves)'], ['6 g', 'ground cumin'], ['4 g', 'smoked paprika'], ['2 g', 'chilli flakes'], ['120 g', 'brown rice (dry)']],
+      steps: ['Rinse the rice and simmer about 25 min; drain and spread out to cool.', 'Heat the oil in a large pot over medium-high heat. Brown the mince 6–8 min, breaking it up.', 'Add the diced onion, capsicum and carrot; cook 5 min.', 'Stir in the garlic and spices for 1 min, then the tomatoes and lentils. Simmer 15 min, uncovered, until thick.', 'Split rice and chilli into 4 containers. Cool, then into the fridge within 1 hour.'] };
+  var PORK = { name: 'Pork loin, apple-cabbage slaw and quinoa', desc: 'Pan-fried pork, red cabbage and apple slaw', kcal: 604, protein: 60, time: '35 min', photo: 'pork', portions: 4,
+      serves: 'Makes 4 portions: Friday dinner, Saturday lunch and dinner, Sunday lunch',
+      ingredients: [['800 g', 'pork loin steaks, fat trimmed'], ['200 g', 'quinoa (dry)'], ['400 mL', 'water (for the quinoa)'], ['500 g', 'red cabbage'], ['200 g', 'carrot'], ['100 g', 'spring onion'], ['2 (≈ 300 g)', 'apples'], ['200 g', 'Greek yoghurt (dressing)'], ['10 g', 'Dijon mustard'], ['30 mL', 'lemon juice'], ['20 mL', 'olive oil']],
+      steps: ['Rinse the quinoa and simmer in the water, covered, 15 min. Rest 5 min.', 'Brush the pork with oil and pan-fry in two batches, 4 min each side, until just cooked. Rest 5 min and slice.', 'Shred the cabbage, grate the carrot, cut the apples into matchsticks and slice the spring onion.', 'Mix the yoghurt, mustard, lemon juice and pepper; split into 4 small pots and dress the slaw just before eating.', 'Divide quinoa, pork and slaw between 4 boxes.'] };
+  function reheat(m, cooked) { return Object.assign({}, m, { reheat: true, time: '10 min', serves: 'Reheat night: a portion cooked on ' + cooked + '. About 25 minutes free.' }); }
+  var DINNERS = [CHICKEN, reheat(CHICKEN, 'Sunday'), SALMON, CHILLI, reheat(CHILLI, 'Wednesday'), PORK, reheat(PORK, 'Friday')];
   var BREAKFASTS = [EGGS_SUN, EGGS_MON, OATS, EGGS_WED, OATS, EGGS_FRI, OATS];
-  // 10:30 fruit: apple Sun/Tue/Thu/Sat, orange Mon/Wed, banana Fri.
-  var FRUIT = [['150 g', 'apple, 1 medium'], ['150 g', 'orange, 1 medium, peeled'], ['150 g', 'apple, 1 medium'], ['150 g', 'orange, 1 medium, peeled'], ['150 g', 'apple, 1 medium'], ['120 g', 'banana, 1 medium, peeled'], ['150 g', 'apple, 1 medium']];
-  var SNACKS = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return { name: 'Coffee and snacks', desc: 'Coffee, Greek yoghurt and ' + FRUIT[i][1].split(',')[0] + ', unsalted nuts', kcal: i === 5 ? 450 : 421, protein: 26, time: '', photo: 'coffee', serves: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][i],
-    ingredients: [['1', 'coffee capsule (espresso, ≈ 40 mL)'], ['150 mL', 'lactose-free full cream milk'], ['170 g', 'plain Greek yoghurt (10:30 break)'], [FRUIT[i][0], FRUIT[i][1] + ' (10:30 break)'], ['20 g', 'unsalted mixed nuts (2:10 pm)']],
-    steps: ['Coffee with breakfast: pull the capsule, add the milk.', 'Pack the yoghurt, ' + FRUIT[i][1].split(',')[0] + ' and nuts in the cooler bag at 7:40 pm the night before.'] }; });
+  // Offline-break fruit (11:20 am walk days, 10:10 am gym days): apple Sun/Tue/Thu/Sat, orange Mon/Wed/Fri.
+  var FRUIT = [['150 g', 'apple, 1 medium'], ['150 g', 'orange, 1 medium, peeled'], ['150 g', 'apple, 1 medium'], ['150 g', 'orange, 1 medium, peeled'], ['150 g', 'apple, 1 medium'], ['150 g', 'orange, 1 medium, peeled'], ['150 g', 'apple, 1 medium']];
+  function isGymDay(i) { return i === 1 || i === 3 || i === 5; }
+  var SNACKS = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return { name: 'Coffee and snacks', desc: 'Coffee, Greek yoghurt and ' + FRUIT[i][1].split(',')[0] + ', unsalted nuts', kcal: 421, protein: 26, time: '', photo: 'coffee', serves: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][i],
+    ingredients: [['1', 'coffee capsule (espresso, ≈ 40 mL)'], ['150 mL', 'lactose-free full cream milk'], ['170 g', 'plain Greek yoghurt (' + (isGymDay(i) ? '10:10' : '11:20') + ' break)'], [FRUIT[i][0], FRUIT[i][1] + ' (' + (isGymDay(i) ? '10:10' : '11:20') + ' break)'], ['20 g', 'unsalted mixed nuts (' + (isGymDay(i) ? '2:25' : '2:45') + ' pm snack break)']],
+    steps: ['Coffee with breakfast: pull the capsule, add the milk.', 'Pack the yoghurt, ' + FRUIT[i][1].split(',')[0] + ' and nuts in the cooler bag with 2 ice bricks at ' + ((i + 6) % 7 === 2 || (i + 6) % 7 === 4 || (i + 6) % 7 === 0 ? '7:50' : '8:20') + ' pm the night before.'] }; });
   function mealsFor(d) { var i = d.getDay(); return { breakfast: BREAKFASTS[i], lunch: DINNERS[(i + 6) % 7], dinner: DINNERS[i], snacks: SNACKS[i] }; }
-  // Weekly shop. Aldi first; Coles for what Aldi doesn't stock.
+  // Weekly shop: one Aldi shop at Saturday's midday stop; Coles only for anything Aldi doesn't have that week.
   var SHOP = {
-    Aldi: ['500 g skinless chicken thigh fillets', '300 g salmon (2 portions)', '400 g lean rump steak', '400 g pork loin steaks', '12 eggs', '425 g can tuna in springwater',
-      '2 × 1 kg plain Greek yoghurt (1,540 g used)', '1 L light milk (750 mL used)', '3 × 1 L lactose-free full cream milk (2,100 mL used: 2 coffees a day)',
-      '500 g baby potatoes', '500 g pumpkin', '400 g zucchini', '150 g red capsicum', '250 g red onion', '600 g cherry tomatoes', '250 g tomatoes (2–3)',
-      '425 g cucumber (2 Lebanese)', '200 g carrots', '400 g green beans', '250 g baby spinach', '100 g button mushrooms', '50 g rocket', '250 g red cabbage', '50 g cos lettuce (1 small heart)',
-      '6 lemons', '2 limes', '5 apples (4 snacks, 1 slaw)', '2 oranges', '1 banana', '1 bulb garlic (18 g used)', '1 small red chilli (5 g)', '1 bunch spring onions (100 g used)'],
-    Coles: ['500 g turkey mince', '300 g firm tofu', '2 × 400 g cans no-added-salt lentils', '1 × 400 g can no-added-salt chickpeas',
-      '1 bunch mint (20 g used)', '1 bunch coriander (10 g used)', '1 bunch flat-leaf parsley (30 g used)', '1 bunch dill (4 g used)', '14 coffee capsules (cheapest range)'],
-    Pantry: ['Wholegrain bread (160 g: 4 slices)', 'Rolled oats (180 g)', 'Chia seeds (45 g)', 'Frozen mixed berries (300 g)',
-      'Unsalted mixed nuts (140 g)', 'Olive oil (112 mL)', 'Brown rice (120 g)', 'Wholemeal pasta (160 g)', 'Quinoa (120 g)', 'Bulgur (100 g)',
-      'Dijon mustard (15 g)', 'Reduced-fat feta (50 g)', 'Olives (20 g)', 'Unsalted peanuts (20 g)', 'Fish sauce (5 mL)', 'Ground cumin (4 g)', 'Smoked paprika (2 g)', 'Dried oregano (2 g)', 'Sugar (3 g)']
+    Aldi: ['1 kg skinless chicken thigh fillets', '300 g salmon (2 portions)', '800 g lean beef mince', '800 g pork loin steaks', '12 eggs',
+      '2 × 1 kg plain Greek yoghurt (1,840 g used)', '1 L light milk (450 mL used)', '3 × 1 L lactose-free full cream milk (2,100 mL used: 2 coffees a day)',
+      '2 × 400 g cans chickpeas', '2 × 400 g cans lentils', '2 × 400 g cans diced tomatoes (no added salt if available)',
+      '500 g baby potatoes (460 g used)', '500 g zucchini', '450 g red capsicum (3)', '200 g red onion', '150 g brown onion', '450 g cherry tomatoes', '100 g tomato (1)',
+      '200 g cucumber (2 Lebanese)', '200 g green beans', '50 g rocket', '300 g carrots', '500 g red cabbage (half)', '1 bunch spring onions', '100 g baby spinach', '100 g button mushrooms', '1 bulb garlic',
+      '4 lemons', '6 apples (4 snacks, 2 slaw)', '3 oranges', '14 coffee capsules (cheapest range)'],
+    Pantry: ['Wholegrain bread (160 g: 4 slices; freeze the loaf)', 'Rolled oats (120 g)', 'Chia seeds (15 g)', 'Frozen mixed berries (300 g)',
+      'Unsalted mixed nuts (140 g)', 'Olive oil (≈ 72 mL)', 'Brown rice (120 g)', 'Quinoa (200 g)', 'Dijon mustard (15 g)', 'Ground cumin (6 g)', 'Smoked paprika (4 g)', 'Chilli flakes (2 g)', 'Dried oregano (4 g)', 'Dried dill (2 g)']
   };
-  var WL = { start: 120, kcal: 2100, stages: [[108, 'Stage 1', 'May 2027'], [100, 'Stage 2', 'Nov 2027'], [93.5, 'Stage 3', 'mid-2028']] };
+  var WL = { start: 120, kcal: 2000, stages: [[108, 'Stage 1', 'May 2027'], [100, 'Stage 2', 'Nov 2027'], [93.5, 'Stage 3', 'mid-2028']] };
 
-  /* ---------------- gym: Anytime Fitness Rhodes ---------------- */
-  // Gym Monday, Tuesday, Thursday, Friday (A, B, A, B). Homebush Bay walk Wednesday, Saturday, Sunday.
-  var GYM_DAYS = [1, 2, 4, 5];
-  // Standard Anytime Fitness floor. Renamed, hidden or added machines are saved per account.
+  /* ---------------- gym: Virgin Active, 4 Defries Avenue ---------------- */
+  // Gym at lunchtime Monday, Wednesday, Friday: A, B, A one week, then B, A, B the next. Homebush Bay walk Tuesday, Thursday, Saturday, Sunday.
+  var GYM_DAYS = [1, 3, 5];
+  // A standard gym floor. Renamed, hidden or added machines are saved per account.
   var MACHINES = [
     ['elliptical', 'Elliptical cross-trainer', 'cardio'], ['treadmill', 'Treadmill', 'cardio'], ['bike', 'Exercise bike', 'cardio'], ['rower', 'Rowing machine', 'cardio'], ['stairs', 'Stair climber', 'cardio'],
     ['legpress', 'Leg press', 'weights'], ['legext', 'Leg extension', 'weights'], ['legcurl', 'Seated leg curl', 'weights'], ['chestpress', 'Chest press', 'weights'],
@@ -472,9 +479,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     legext: { m: 'legext', sets: 2, lo: 12, hi: 15, step: 2.5 },
     finish: { m: 'elliptical', name: 'Elliptical', type: 'cardio', min: 12, note: 'Steady, a little breathless' }
   };
-  var WORKOUTS = { A: ['warm', 'legpress', 'chestpress', 'pulldown', 'legcurl', 'abcrunch', 'finish'], B: ['warm', 'legpress', 'row', 'shoulderpress', 'legcurl', 'legext', 'finish'] };
-  var WORKOUT_DAYS = { 1: 'A', 2: 'B', 4: 'A', 5: 'B' };
-  function workoutFor(d) { return WORKOUT_DAYS[d.getDay()] || null; }
+  // 50 min: 8 min cardio warm-up, about 37 min on the machines, 5 min stretch.
+  var WORKOUTS = { A: ['warm', 'legpress', 'chestpress', 'pulldown', 'legcurl', 'abcrunch'], B: ['warm', 'legpress', 'row', 'shoulderpress', 'legcurl', 'legext'] };
+  function workoutFor(d) {
+    var i = GYM_DAYS.indexOf(d.getDay()); if (i < 0) return null;
+    var wk = Math.round((weekStart(d) - parseYmd(PLAN_START)) / (7 * 864e5)), odd = ((wk % 2) + 2) % 2 === 1;
+    return (i % 2 === 0) !== odd ? 'A' : 'B';
+  }
   function machine(key) {
     var o = state.machines[key]; for (var i = 0; i < MACHINES.length; i++) if (MACHINES[i][0] === key) return { key: key, name: o ? o.name : MACHINES[i][1], kind: MACHINES[i][2], hidden: o ? o.hidden : false };
     return o ? { key: key, name: o.name, kind: o.kind, hidden: o.hidden, custom: true } : { key: key, name: key, kind: 'weights' };
@@ -495,8 +506,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   var BIZ_FIXED_WEEK = 449.01 + 35 + 36.96; // Splend, car cleaning, Vodafone business share: for profit after all costs
   var BILL_EVERY = [['week', 'Every week'], ['fortnight', 'Every 2 weeks'], ['month', 'Every month'], ['quarter', 'Every 3 months'], ['year', 'Every year']];
   // Quick-add from the weekly budget: [name, category, amount, every, business %]
-  var BILL_PRESETS = [['Splend', 'Splend', 449.01, 'week', 80], ['Vodafone', 'Vodafone', 160.17, 'month', 50], ['Rent', 'Rent', 310, 'week', 0], ['Anytime Fitness', 'Gym membership', 25.95, 'week', 0],
-    ['Claude AI', 'Subscriptions', 30, 'month', 0], ['Higgsfield', 'Subscriptions', 48.25, 'month', 0], ['Microsoft 365', 'Subscriptions', 48.55, 'month', 0], ['Apple One', 'Subscriptions', 24.95, 'month', 0]];
+  var BILL_PRESETS = [['Splend', 'Splend', 449.01, 'week', 80], ['Vodafone', 'Vodafone', 160.17, 'month', 50], ['Rent', 'Rent', 310, 'week', 0], ['Virgin Active', 'Gym membership', 55, 'fortnight', 0], ['Anytime Fitness', 'Gym membership', 25.95, 'week', 0],
+    ['Claude AI', 'Subscriptions', 30, 'month', 0], ['Higgsfield', 'Subscriptions', 48.25, 'month', 0], ['Microsoft 365', 'Subscriptions', 48.55, 'month', 0], ['iCloud+', 'Subscriptions', 1.49, 'month', 0], ['Apple One', 'Subscriptions', 24.95, 'month', 0]];
 
   // Expense categories: [name, default business %, includes GST by default]
   var EXPENSE_CATS = [
@@ -575,31 +586,54 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     return { name: 'Spring', rate: 40 };
   }
 
+  // Five Year Plan v32 timetables. Walk days: Tue, Thu, Sat, Sun. Gym days (Virgin Active at lunch): Mon, Wed, Fri.
+  // Every day: wake 6:00, dinner 4:00–5:00, study 3 h 10 (30 min of it is reading at the midday stop on Tue, Thu and Sun), bed at 10:00.
   function schedule(d) {
-    var dow = d.getDay(); var weekend = dow === 0 || dow === 6;
-    var gym = GYM_DAYS.indexOf(dow) >= 0; // gym Mon, Tue, Thu, Fri; Homebush Bay walk Wed, Sat, Sun
-    var s = [
-      [330, 340, 'neutral', 'Wake up'],
-      [340, 410, 'health', gym ? 'Gym' : 'Homebush Bay walk'],
-      [410, 440, 'neutral', 'Breakfast and coffee'],
-      [440, 470, 'neutral', 'Shower and get ready'],
-      [470, 650, 'work', 'Driving'],
-      [650, 660, 'neutral', 'Offline break'],
-      [660, 730, 'work', 'Driving'],
-      [730, 800, 'money', 'Midday stop: charge, lunch, rest'],
-      [800, 850, 'work', 'Driving'],
-      [850, 860, 'neutral', 'Snack break'],
-      [860, 920, 'commute', 'Homeward driving'],
-      [920, 930, 'neutral', 'Unpack'],
-      [930, 990, 'money', 'Cook and eat dinner'],
-      [990, 1080, 'study', 'Study'],
-      [1080, 1090, 'neutral', 'Short break'],
-      [1090, 1180, 'study', 'Study'],
-      [1180, 1190, 'neutral', 'Pack lunch and gear'],
-      [1190, 1200, 'neutral', 'Quick shower'],
-      [1200, 1290, 'rest', 'Personal time, wind-down']
+    var dow = d.getDay(), gym = GYM_DAYS.indexOf(dow) >= 0, sat = dow === 6, reading = !gym && !sat;
+    var dinner = [960, 1020, 'money', dow === 1 || dow === 4 || dow === 6 ? 'Reheat and eat dinner' : 'Cook and eat dinner'];
+    var evening = reading ? [
+      [1020, 1110, 'study', 'Study'], [1110, 1120, 'neutral', 'Short break'], [1120, 1190, 'study', 'Study'],
+      [1190, 1200, 'neutral', 'Pack lunch and gear'], [1200, 1210, 'neutral', 'Quick shower'], [1210, 1320, 'rest', 'Personal time, wind-down']
+    ] : [
+      [1020, 1110, 'study', 'Study'], [1110, 1120, 'neutral', 'Short break'], [1120, 1220, 'study', 'Study'],
+      [1220, 1230, 'neutral', 'Pack lunch and gear'], [1230, 1240, 'neutral', 'Quick shower'], [1240, 1320, 'rest', 'Personal time, wind-down']
     ];
-    return { blocks: s, studyTarget: 180, gym: gym };
+    var s = gym ? [
+      [360, 370, 'neutral', 'Wake up'],
+      [370, 400, 'neutral', 'Breakfast and coffee'],
+      [400, 430, 'neutral', 'Shower and get ready'],
+      [430, 610, 'work', 'Driving'],
+      [610, 620, 'neutral', 'Offline break'],
+      [620, 655, 'work', 'Driving'],
+      [655, 715, 'commute', 'Driving towards the gym'],
+      [715, 725, 'neutral', 'Park and change'],
+      [725, 775, 'health', 'Gym'],
+      [775, 790, 'neutral', 'Shower and change'],
+      [790, 815, 'money', 'Lunch'],
+      [815, 825, 'neutral', 'Leave the car park, spare 10 min'],
+      [825, 865, 'work', 'Driving'],
+      [865, 875, 'neutral', 'Snack break'],
+      [875, 935, 'commute', 'Homeward driving'],
+      [935, 945, 'neutral', 'Unpack'],
+      [945, 960, 'rest', 'Free time'],
+      dinner
+    ] : [
+      [360, 370, 'neutral', 'Wake up'],
+      [370, 450, 'health', 'Homebush Bay walk'],
+      [450, 480, 'neutral', 'Breakfast and coffee'],
+      [480, 510, 'neutral', 'Shower and get ready'],
+      [510, 680, 'work', 'Driving'],
+      [680, 690, 'neutral', 'Offline break'],
+      [690, 765, 'work', 'Driving'],
+      [765, 835, 'money', sat ? 'Midday stop: charge, lunch, shop and admin' : 'Midday stop: charge, lunch, reading'],
+      [835, 885, 'work', 'Driving'],
+      [885, 895, 'neutral', 'Snack break'],
+      [895, 955, 'commute', 'Homeward driving'],
+      [955, 960, 'neutral', 'Unpack'],
+      dinner
+    ];
+    var dr = DRIVE_DAY[gym ? 'gym' : 'walk'];
+    return { blocks: s.concat(evening), studyTarget: 190, middayReading: reading ? 30 : 0, gym: gym, driveTarget: dr.normal + dr.dest, normalMin: dr.normal, destMin: dr.dest };
   }
 
   /* ---------------- helpers ---------------- */
@@ -704,7 +738,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     state.stints.forEach(function (s) {
       if (s.odoEnd == null || s.odoStart == null) return;
       logs.push({ id: s.id, table: 'stints', date: s.date, odoStart: s.odoStart, odoEnd: s.odoEnd, kind: s.kind === 'private' ? 'private' : 'business',
-        purpose: s.kind === 'private' ? (s.note || 'Private') : s.kind === 'business' ? (s.note || 'Business, not online') : s.kind === 'homeward' ? 'Uber, heading home' : 'Uber' });
+        purpose: s.kind === 'private' ? (s.note || 'Private') : s.kind === 'business' ? (s.note || 'Business, not online') : s.kind === 'homeward' ? 'Uber, destination trip' : 'Uber' });
     });
     state.logbook = logs;
   }
@@ -874,7 +908,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   function inWeek(list, ws) { var a = ymd(ws), b = ymd(addDays(ws, 7)); return list.filter(function (r) { return r.date >= a && r.date < b; }); }
   function driveMin(s) { return (Number(s.normalMin) || 0) + (Number(s.homeMin) || 0); }
   function sum(list, f) { return list.reduce(function (t, r) { return t + (Number(f(r)) || 0); }, 0); }
-  function weekNumber(d) { var start = parseYmd('2026-12-21'); /* week 1 starts Monday 21 Dec; the first day is Sunday 20 Dec */ var diff = Math.floor((weekStart(d) - start) / 864e5 / 7); return diff + 1; }
+  function weekNumber(d) { var start = parseYmd(PLAN_START); /* week 1 starts Monday 28 Dec 2026 */ var diff = Math.floor((weekStart(d) - start) / 864e5 / 7); return diff + 1; }
+  var PLAN_WEEKS = 261; // Mon 28 Dec 2026 to Sun 26 Dec 2031
+  // Plan years: 1 to Sun 26 Dec 2027, 2 to 31 Dec 2028, then the calendar years 2029, 2030 and 2031 (to 26 Dec).
+  function planYear(d) { var k = ymd(d); return k <= '2027-12-26' ? 1 : k <= '2028-12-31' ? 2 : k <= '2029-12-31' ? 3 : k <= '2030-12-31' ? 4 : 5; }
 
   /* ---------------- graphics ---------------- */
   var STROKE = { work: 'var(--work)', study: 'var(--study)', health: 'var(--health)', money: 'var(--money)', rest: 'var(--rest)' };
@@ -944,8 +981,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   // Icon for each block of the day plan
   function blockIcon(name) {
     return /Gym/.test(name) ? 'dumbbell' : /walk/.test(name) ? 'walk' : /Shower|Unpack/.test(name) ? 'drop' : /Breakfast|Snack/.test(name) ? 'cup' :
-      /Offline/.test(name) ? 'pause' : /Midday/.test(name) ? 'bolt' : /Homeward/.test(name) ? 'route' : /Driving/.test(name) ? 'car' :
-      /Study/.test(name) ? 'book' : /Cook/.test(name) ? 'pan' : /Pack/.test(name) ? 'bag' : /Personal/.test(name) ? 'leaf' : /Sleep/.test(name) ? 'moon' : 'clock';
+      /Offline/.test(name) ? 'pause' : /Midday/.test(name) ? 'bolt' : /Homeward|towards/.test(name) ? 'route' : /Driving/.test(name) ? 'car' :
+      /Study/.test(name) ? 'book' : /Cook|Reheat/.test(name) ? 'pan' : /Lunch/.test(name) ? 'cup' : /Pack/.test(name) ? 'bag' : /Personal|Free/.test(name) ? 'leaf' : /Sleep/.test(name) ? 'moon' : 'clock';
   }
 
   function icon(n, size) { return '<svg aria-hidden="true" width="' + (size || 24) + '" height="' + (size || 24) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + ICONS[n] + '</svg>'; }
@@ -983,7 +1020,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   function blockIllo(name) {
     if (/Driving|Offline/.test(name)) return 'car';
     if (/Study/.test(name)) return 'study';
-    if (/Cook|Pack lunch/.test(name)) return 'cook';
+    if (/Cook|Reheat|Pack lunch/.test(name)) return 'cook';
     if (/Midday/.test(name)) return 'car';
     if (/Sleep|Personal/.test(name)) return 'sleep';
     if (/Gym/.test(name)) return 'gym';
@@ -1008,11 +1045,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   }
 
   var BLOCK_INFO = {
-    'Driving': 'Normal rate', 'Homeward driving': 'Two-thirds rate, heading home', 'Offline break': 'App off, rest',
-    'Midday stop: charge, lunch, rest': 'Charge the car, eat, rest', 'Study': 'Focused study at home',
-    'Wake up': 'Bathroom', 'Shower and get ready': 'After breakfast', 'Breakfast and coffee': 'Eating window opens at 6:50 am', 'Quick shower': 'Before wind-down', 'Short break': 'Stretch, water', 'Snack break': 'Nuts and water, the last snack of the day', 'Unpack': 'Bags in, reset before cooking',
-    'Pack lunch and gear': 'Lunch box, snacks, laptop, exercise gear',
-    'Personal time, wind-down': 'Screens down, bed at 9:30'
+    'Driving': 'Normal rate', 'Homeward driving': 'Destination set to home, two-thirds rate', 'Driving towards the gym': 'Destination set to the gym, two-thirds rate', 'Offline break': 'App off: yoghurt and fruit',
+    'Midday stop: charge, lunch, reading': 'Charge the car: lunch 25 min, study reading 30 min, rest 15 min', 'Midday stop: charge, lunch, shop and admin': 'Charge the car: lunch, the weekly Aldi shop, app entries, receipts, the tax set-aside and bills', 'Study': 'Focused study at home',
+    'Park and change': 'The 2-hour parking limit starts', 'Shower and change': 'At the gym', 'Lunch': 'Packed from last night\'s dinner', 'Leave the car park, spare 10 min': 'Out by 1:35, inside the 2-hour limit', 'Free time': 'Also the buffer if charging takes longer',
+    'Wake up': 'Bathroom', 'Shower and get ready': 'After breakfast', 'Breakfast and coffee': 'Eating window opens', 'Quick shower': 'Before wind-down', 'Short break': 'Stretch, water', 'Snack break': 'Nuts and water, the last snack of the day', 'Unpack': 'Bags in, reset before dinner',
+    'Pack lunch and gear': 'Lunch box, snacks and ice bricks, laptop, gear for tomorrow',
+    'Personal time, wind-down': 'Screens down, bed at 10:00'
   };
   function dur(min) { var h = Math.floor(min / 60), m = min % 60; return (h ? h + ' h' : '') + (h && m ? ' ' : '') + (m ? m + ' min' : ''); }
   function agenda(d) {
@@ -1020,7 +1058,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var blocks = sch.blocks.concat([[DAY_END, DAY_END + 480, 'rest', 'Sleep']]);
     return '<div class="agenda" role="list">' + blocks.map(function (b) {
       var past = isToday && nm >= b[1], cur = isToday && nm >= b[0] && nm < b[1];
-      var info = b[3] === 'Cook and eat dinner' ? 'Cook two portions, last bite by 4:30 pm: ' + mealsFor(d).dinner.name : b[3] === 'Midday stop: charge, lunch, rest' ? 'Lunch: ' + mealsFor(d).lunch.name : b[2] === 'health' ? (sch.gym ? 'Workout ' + workoutFor(d) + ', 50 min session, 10 min walk each way' : 'Door to door, max 1 h 15') : b[3] === 'Sleep' ? 'Up at 5:30 am' : (BLOCK_INFO[b[3]] || '');
+      var dn = mealsFor(d).dinner;
+      var info = b[3] === 'Cook and eat dinner' ? 'Cook ' + dn.portions + ' portions, last bite by 5:00 pm: ' + dn.name : b[3] === 'Reheat and eat dinner' ? 'Last bite by 5:00 pm: ' + dn.name + '. About 25 min free' :
+        /^Midday stop/.test(b[3]) ? (BLOCK_INFO[b[3]] || '') + '. Lunch: ' + mealsFor(d).lunch.name : b[3] === 'Lunch' ? 'Lunch: ' + mealsFor(d).lunch.name :
+        b[2] === 'health' ? (sch.gym ? 'Workout ' + workoutFor(d) + ', 50 min: warm-up 8, machines about 37, stretch 5' : 'Door to door, about 6.5 km at 5 km an hour. Rain, heat or sore knees: 50 min elliptical or treadmill at the gym instead') :
+        b[3] === 'Breakfast and coffee' ? 'Eating window opens at ' + clockAp(b[0]) : b[3] === 'Sleep' ? 'Up at 6:00 am' : (BLOCK_INFO[b[3]] || '');
       var state = cur ? '<span class="ag-badge">Now</span>' : past ? 'Done' : '';
       return '<div class="ag-row' + (cur ? ' now' : '') + (past ? ' past' : '') + '" role="listitem"' + (cur ? ' aria-current="time"' : '') + '>' +
         '<span class="ag-time">' + clock(b[0] % 1440) + '</span><span class="ag-ico i-' + b[2] + '" aria-hidden="true">' + icon(blockIcon(b[3]), 16) + '</span>' +
@@ -1039,10 +1081,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     sch.blocks.forEach(function (b) { if (nm >= b[0] && nm < b[1]) cur = b; if (!next && b[0] > nm) next = b; });
 
     var rings = '<section class="card" aria-label="Today"><div class="ringstack">' +
-      ringStack([{ area: 'work', value: todayDrive / DRIVE_TARGET_MIN }, { area: 'study', value: studyToday / sch.studyTarget }, { area: 'health', value: exDone ? 1 : 0 }],
+      ringStack([{ area: 'work', value: todayDrive / sch.driveTarget }, { area: 'study', value: studyToday / sch.studyTarget }, { area: 'health', value: exDone ? 1 : 0 }],
         Math.round(dayFrac * 100) + '%', 'of day',
-        'Today: driving ' + hm(todayDrive) + ' of ' + hm(DRIVE_TARGET_MIN) + ', study ' + hm(studyToday) + ' of ' + hm(sch.studyTarget) + ', exercise ' + (exDone ? 'done' : 'not yet')) +
-      '<div class="legend">' + figure('work', 'Work', hm(todayDrive) + ' / ' + hm(DRIVE_TARGET_MIN)) + figure('study', 'Study', hm(studyToday) + ' / ' + hm(sch.studyTarget)) +
+        'Today: driving ' + hm(todayDrive) + ' of ' + hm(sch.driveTarget) + ', study ' + hm(studyToday) + ' of ' + hm(sch.studyTarget) + ', exercise ' + (exDone ? 'done' : 'not yet')) +
+      '<div class="legend">' + figure('work', 'Work', hm(todayDrive) + ' / ' + hm(sch.driveTarget)) + figure('study', 'Study', hm(studyToday) + ' / ' + hm(sch.studyTarget)) +
       figure('health', 'Exercise', exDone ? (doc.exercise === 'gym' ? 'Gym · done' : 'Walk · done') : 'Not yet') + '</div></div></section>';
 
     var nowCard;
@@ -1052,18 +1094,19 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       var nk = blockIllo(cur[3]);
       nowCard = '<section class="card a-' + area + ' has-illo" aria-label="Now">' + (nk ? illo(nk, 'corner') : '') + '<div class="card-head"><span class="eyebrow l-' + area + '">Now · ' + clock(cur[0]) + ' – ' + clock(cur[1]) + '</span><span class="eyebrow l-' + area + '" style="text-transform:none;font-size:13px">' + hm(left).replace(/^0:/, '') + (left < 60 ? ' min' : ' h') + ' left</span></div>' +
         '<span class="title">' + esc(cur[3]) + '</span>' + bar(area, frac, '', '', { lg: true, onSoft: true }) +
-        (next ? '<span class="body" style="color:var(--ink)">Next: ' + esc(next[3].toLowerCase()) + ' at ' + clock(next[0]) + '</span>' : '<span class="body" style="color:var(--ink)">Next: sleep at 9:30 pm</span>') + '</section>';
+        (next ? '<span class="body" style="color:var(--ink)">Next: ' + esc(next[3].toLowerCase()) + ' at ' + clock(next[0]) + '</span>' : '<span class="body" style="color:var(--ink)">Next: sleep at 10:00 pm</span>') + '</section>';
     } else {
       var asleep = nm >= DAY_END || nm < DAY_START;
-      nowCard = '<section class="card a-rest has-illo" aria-label="Now">' + illo('sleep', 'corner') + '<span class="eyebrow l-rest">Now · 9:30 pm – 5:30 am</span><span class="title">' + (asleep ? 'Sleep' : 'Rest') + '</span><span class="body" style="color:var(--ink)">Next: ' + (sch.gym ? 'gym' : 'Homebush Bay walk') + ' at 5:30 am</span></section>';
+      var morning = nm >= DAY_END ? schedule(addDays(d, 1)) : sch;
+      nowCard = '<section class="card a-rest has-illo" aria-label="Now">' + illo('sleep', 'corner') + '<span class="eyebrow l-rest">Now · 10:00 pm – 6:00 am</span><span class="title">' + (asleep ? 'Sleep' : 'Rest') + '</span><span class="body" style="color:var(--ink)">Next: up at 6:00 am, then ' + (morning.gym ? 'breakfast at 6:10 and driving from 7:10 (gym at lunch)' : 'the Homebush Bay walk at 6:10') + '</span></section>';
     }
 
     var tl = '', legend = { health: 'Exercise', work: 'Driving', money: 'Charge + meals', study: 'Study' };
     sch.blocks.forEach(function (b) { tl += '<div class="f-' + b[2] + '" style="flex:' + (b[1] - b[0]) + '"></div>'; });
-    var timeline = '<section aria-label="Your day" style="display:flex;flex-direction:column;gap:8px"><div class="card-head"><h2 class="heading">Your day</h2><span class="caption">5:30 am – 9:30 pm</span></div>' +
-      '<div class="tl-wrap"><div class="tl" role="img" aria-label="Day timeline: exercise from 5:30, driving 7:50 am to 3:20 pm with a midday charging stop, study in the evening">' + tl + '</div>' +
+    var timeline = '<section aria-label="Your day" style="display:flex;flex-direction:column;gap:8px"><div class="card-head"><h2 class="heading">Your day</h2><span class="caption">6:00 am – 10:00 pm</span></div>' +
+      '<div class="tl-wrap"><div class="tl" role="img" aria-label="' + (sch.gym ? 'Day timeline: driving from 7:10 am, the gym and lunch at midday, home by 3:35 pm, study in the evening' : 'Day timeline: bay walk from 6:10, driving 8:30 am to 3:55 pm with a midday charging stop, study in the evening') + '">' + tl + '</div>' +
       (nm >= DAY_START && nm <= DAY_END ? '<div class="tl-now" aria-hidden="true" style="left:' + (dayFrac * 100).toFixed(1) + '%"></div>' : '') + '</div>' +
-      '<div class="tl-ends caption"><span>5:30</span><span>' + (nm >= DAY_START && nm <= DAY_END ? 'Now ' + clock(nm) : '') + '</span><span>9:30 pm</span></div>' +
+      '<div class="tl-ends caption"><span>6:00</span><span>' + (nm >= DAY_START && nm <= DAY_END ? 'Now ' + clock(nm) : '') + '</span><span>10:00 pm</span></div>' +
       '<div class="legend-row caption">' + Object.keys(legend).map(function (k) { return '<span><span class="dot f-' + k + '"></span>' + legend[k] + '</span>'; }).join('') + '</div></section>';
 
     var ws = weekStart(d), wShifts = inWeek(state.shifts, ws);
@@ -1090,7 +1133,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
 
     var wn = weekNumber(d);
     var longView = '<section class="card" aria-label="The long view"><h2 class="heading">The long view</h2>' +
-      bar('rest', Math.max(0, wn) / 52, 'Transition year', wn >= 1 ? 'Week ' + Math.min(wn, 52) + ' / 52' : 'Not started') +
+      bar('rest', Math.max(0, wn) / PLAN_WEEKS, 'Five-year plan', wn >= 1 ? 'Year ' + planYear(d) + ' of 5 · week ' + Math.min(wn, PLAN_WEEKS) + ' / ' + PLAN_WEEKS : 'Starts Mon 28 Dec 2026') +
       bar('study', COURSE.filter(function (c) { return finalMark(c) != null; }).length / COURSE.length, 'Master of Urban Planning', COURSE.filter(function (c) { return finalMark(c) != null; }).length + ' / ' + COURSE.length + ' subjects · ends May 2027') + bar('work', splendInfo(d).pct, 'Splend term', splendInfo(d).left ? 'Ends ' + longDate(splendInfo(d).last) + ' · ' + splendInfo(d).left + ' weeks to go' : 'Finished') + '</section>';
 
     var dueSoon = billsDue(key, 3), act = activeStint();
@@ -1112,7 +1155,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var m = 0; state.logbook.forEach(function (l) { m = Math.max(m, l.odoEnd || 0, l.odoStart || 0); });
     state.stints.forEach(function (s) { m = Math.max(m, s.odoStart || 0, s.odoEnd || 0); }); return m;
   }
-  var KIND_LABEL = { uber: 'Uber, online', homeward: 'Uber, heading home', private: 'Private', business: 'Business, not online' };
+  var KIND_LABEL = { uber: 'Uber, online', homeward: 'Uber, destination trip', private: 'Private', business: 'Business, not online' };
   function stintsOn(key) { return state.stints.filter(function (s) { return s.date === key; }); }
   function paidOn(key) { return sum(stintsOn(key).filter(function (s) { return s.endedAt; }), function (s) { return s.earned; }); }
   function chargesIn(a, b) { return state.expenses.filter(function (e) { return e.category === 'Charging' && e.date >= a && e.date < b; }); }
@@ -1144,7 +1187,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       var mins = Math.max(0, Math.round((now() - new Date(act.startedAt)) / 60000)), online = act.kind === 'uber' || act.kind === 'homeward';
       live = '<section class="card a-work has-illo">' + illo('car', 'corner') + '<span class="eyebrow l-work">' + esc(KIND_LABEL[act.kind]) + ' · since ' + timeOf(act.startedAt) + '</span>' +
         '<span class="fig-lg">' + hm(mins) + '</span><span class="body" style="color:var(--ink)">Odometer at start ' + (act.odoStart || 0).toLocaleString('en-AU') + ' km' + (online ? ' · paid so far today ' + money(paidOn(key), true) : '') + '</span>' +
-        '<div class="btn-row"><button class="btn btn-primary" data-act="stint-stop">Stop</button>' + (act.kind === 'uber' ? '<button class="btn btn-secondary" data-act="stint-stop" data-v="homeward">Heading home</button>' : '') + '</div>' +
+        '<div class="btn-row"><button class="btn btn-primary" data-act="stint-stop">Stop</button>' + (act.kind === 'uber' ? '<button class="btn btn-secondary" data-act="stint-stop" data-v="homeward">Destination trip</button>' : '') + '</div>' +
         '<button class="btn btn-secondary btn-small" data-act="charge">' + icon('bolt', 18) + 'Charged</button></section>';
     } else {
       live = '<section class="card a-work has-illo">' + illo('gauge', 'corner') + '<span class="eyebrow l-work">Not driving</span><span class="title">Start a stint</span>' +
@@ -1165,7 +1208,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var todayCard = '<section class="card"><div class="card-head"><h3 class="heading">Today</h3><span class="fig-sm">' + money(realToday, true) + ' / ' + money(DAY_TARGET) + '</span></div>' +
       bar('work', realToday / DAY_TARGET, '', '', {}) +
       '<span class="caption">' + (paidToday ? 'Paid ' + money(paidToday, true) + (tollsToday ? ', of which ' + money(tollsToday, true) + ' paid back tolls' : '') + '. ' : '') +
-      (realToday >= DAY_TARGET ? 'Target met.' : realToday >= DAY_BREAKEVEN ? 'Above break-even, ' + money(DAY_TARGET - realToday, true) + ' to target.' : money(DAY_BREAKEVEN - realToday, true) + ' to break-even (' + money(DAY_BREAKEVEN, true) + ').') + '</span>' +
+      (realToday >= DAY_TARGET ? 'Target met.' : realToday >= dayBreakeven(d) ? 'Above break-even, ' + money(DAY_TARGET - realToday, true) + ' to target.' : money(dayBreakeven(d) - realToday, true) + ' to break-even (' + money(dayBreakeven(d), true) + ').') + '</span>' +
       (todayRows ? '<div class="list">' + todayRows + '</div>' : '') +
       '<button class="btn btn-secondary btn-small" data-act="stint-past">Add a stint afterwards</button></section>';
 
@@ -1173,7 +1216,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var weekCard = '<section class="card a-work"><span class="eyebrow l-work">This week · target ' + money(WEEK_TARGET) + '</span>' +
       '<span class="fig-lg">' + money(earn, true) + '</span><span class="body" style="color:var(--ink)">earned this week, tolls not counted</span>' +
       bar('work', earn / WEEK_TARGET, '', '', { onSoft: true }) +
-      '<span class="caption">' + (nDays ? 'Average ' + money(avgDay, true) + ' a day over ' + nDays + ' day' + (nDays === 1 ? '' : 's') + (avgDay >= DAY_TARGET ? ' · on target' : avgDay >= DAY_BREAKEVEN ? ' · above break-even' : ' · below break-even (' + money(DAY_BREAKEVEN, true) + ')') + '. ' : '') +
+      '<span class="caption">' + (nDays ? 'Average ' + money(avgDay, true) + ' a day over ' + nDays + ' day' + (nDays === 1 ? '' : 's') + (avgDay >= DAY_TARGET ? ' · on target' : avgDay >= dayBreakeven(d) ? ' · above break-even' : ' · below break-even (' + money(dayBreakeven(d), true) + ')') + '. ' : '') +
       season.name + ' forecast: ' + money(forecast) + ' a week.</span></section>';
 
     // Real profit
@@ -1210,16 +1253,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
 
     var stats = '<section class="card"><div class="card-head"><h3 class="heading">Hours and kilometres</h3><span class="caption">from Mon ' + ws.getDate() + ' ' + MONTHS[ws.getMonth()].slice(0, 3) + '</span></div>' +
       bar('work', drive / WEEK_DRIVE_MIN, 'Hours driven', hm(drive) + ' / ' + hm(WEEK_DRIVE_MIN)) +
-      '<div class="kv">' + kvRow('Normal-rate hours', hm(normal)) + kvRow('Homeward hours', hm(home)) + kvRow('Kilometres on Uber', km ? km.toLocaleString('en-AU') : '–') + '</div></section>';
+      '<div class="kv">' + kvRow('Normal-rate hours', hm(normal)) + kvRow('Destination-trip hours', hm(home)) + kvRow('Kilometres on Uber', km ? km.toLocaleString('en-AU') : '–') + '</div></section>';
 
     var rows = list.filter(function (s) { return !s.stint || s.date !== key; }).map(function (s) {
       return '<div class="row"><div class="row-main"><span class="row-title">' + shortDate(s.date) + (s.startedAt ? ' · ' + timeOf(s.startedAt) + ' – ' + timeOf(s.endedAt) : '') + '</span><span class="row-sub">' +
-        hm(driveMin(s)) + (s.homeMin && !s.normalMin ? ' heading home' : '') + (s.km ? ' · ' + Number(s.km) + ' km' : '') + (s.tolls ? ' · tolls ' + money(s.tolls, true) : '') + (s.note ? ' · ' + esc(s.note) : '') + '</span></div>' +
+        hm(driveMin(s)) + (s.homeMin && !s.normalMin ? ' destination trip' : '') + (s.km ? ' · ' + Number(s.km) + ' km' : '') + (s.tolls ? ' · tolls ' + money(s.tolls, true) : '') + (s.note ? ' · ' + esc(s.note) : '') + '</span></div>' +
         '<span class="fig-sm">' + money(s.receipts, true) + '</span><button class="link-btn" data-act="del" data-c="' + (s.stint ? 'stints' : 'shifts') + '" data-id="' + esc(s.id) + '" aria-label="Delete">Delete</button></div>';
     }).join('');
     var listCard = rows ? '<section class="card"><h3 class="heading">Earlier this week</h3><div class="list">' + rows + '</div></section>' : '';
 
-    return hero('work', 'Work', 'One shift, 7:50 am to 3:20 pm. Target ' + money(DAY_TARGET) + ' a day.') + notice() + live + todayCard + liveCard(d, true) + profitCard + chargeCard + stats + listCard;
+    return hero('work', 'Work', (schedule(d).gym ? 'Gym day: driving 7:10 am to 3:35 pm, gym at lunch.' : 'Walk day: driving 8:30 am to 3:55 pm.') + ' Target ' + money(DAY_TARGET) + ' a day.') + notice() + live + todayCard + liveCard(d, true) + profitCard + chargeCard + stats + listCard;
   }
 
   function kindChips(cur, name) {
@@ -1259,7 +1302,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   function stintStopSheet(next) {
     var s = activeStint(); if (!s) return;
     var online = s.kind === 'uber' || s.kind === 'homeward', before = paidOn(s.date);
-    openSheet('<h2 class="title" id="sheet-title">' + (next === 'homeward' ? 'Heading home' : 'Stop') + '</h2><p class="body" style="margin:0">' + esc(KIND_LABEL[s.kind]) + ' since ' + timeOf(s.startedAt) + ', odometer ' + s.odoStart.toLocaleString('en-AU') + ' km.' + (next === 'homeward' ? ' This closes the stint and starts the homeward one from the same reading.' : '') + '</p>' +
+    openSheet('<h2 class="title" id="sheet-title">' + (next === 'homeward' ? 'Destination trip' : 'Stop') + '</h2><p class="body" style="margin:0">' + esc(KIND_LABEL[s.kind]) + ' since ' + timeOf(s.startedAt) + ', odometer ' + s.odoStart.toLocaleString('en-AU') + ' km.' + (next === 'homeward' ? ' This closes the stint and starts the destination trip (to the gym or home, two-thirds rate) from the same reading.' : '') + '</p>' +
       '<form id="f-sp" style="display:flex;flex-direction:column;gap:14px" novalidate>' +
       '<div class="two"><div class="field"><label for="sp-odo">Odometer now (km)</label><input id="sp-odo" type="number" inputmode="numeric" min="' + s.odoStart + '" step="1" required></div>' +
       '<div class="field"><label for="sp-time">Stop time</label><input id="sp-time" type="time" value="' + hhmm() + '"></div></div>' +
@@ -1283,7 +1326,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       }
       write({ t: 'stints', a: 'update', id: s.id, row: { ended_at: end, odo_end: o, earned: Math.round(paid * 100) / 100, tolls: Math.round(tolls * 100) / 100, note: document.getElementById('sp-n').value.trim() } });
       if (next === 'homeward') write({ t: 'stints', a: 'insert', row: { id: uuid(), date: s.date, kind: 'homeward', started_at: end, ended_at: null, odo_start: o, odo_end: null, earned: 0, tolls: 0, note: '' } });
-      closeSheet(); toast(next === 'homeward' ? 'Heading home: started' : online ? 'Stint saved: ' + money(paid, true) : 'Trip saved: ' + (o - s.odoStart) + ' km');
+      closeSheet(); toast(next === 'homeward' ? 'Destination trip: started' : online ? 'Stint saved: ' + money(paid, true) : 'Trip saved: ' + (o - s.odoStart) + ' km');
     });
   }
   function stintPastSheet() {
@@ -1291,7 +1334,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     openSheet('<h2 class="title" id="sheet-title">Add a stint afterwards</h2>' +
       '<form id="f-pa" style="display:flex;flex-direction:column;gap:14px" novalidate>' + kindChips('uber', 'pa-kind') +
       '<div class="field"><label for="pa-date">Date</label><input id="pa-date" type="date" value="' + ymd(d) + '" required></div>' +
-      '<div class="two"><div class="field"><label for="pa-t1">Start time</label><input id="pa-t1" type="time" value="07:50"></div><div class="field"><label for="pa-t2">Stop time</label><input id="pa-t2" type="time" value="' + hhmm() + '"></div></div>' +
+      '<div class="two"><div class="field"><label for="pa-t1">Start time</label><input id="pa-t1" type="time" value="' + (schedule(now()).gym ? '07:10' : '08:30') + '"></div><div class="field"><label for="pa-t2">Stop time</label><input id="pa-t2" type="time" value="' + hhmm() + '"></div></div>' +
       '<div class="two"><div class="field"><label for="pa-o1">Odometer start</label><input id="pa-o1" type="number" inputmode="numeric" min="0" step="1" value="' + (last || '') + '"></div><div class="field"><label for="pa-o2">Odometer end</label><input id="pa-o2" type="number" inputmode="numeric" min="0" step="1"></div></div>' +
       '<div class="two"><div class="field"><label for="pa-paid">Paid ($)</label><input id="pa-paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="tolls included"></div><div class="field"><label for="pa-tolls">Tolls inside ($)</label><input id="pa-tolls" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div></div>' +
       '<div class="field"><label for="pa-n">Note</label><input id="pa-n" type="text" maxlength="80"></div>' +
@@ -1432,14 +1475,38 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     });
     var tlCard = '<section class="card"><div class="card-head"><h3 class="heading">Course timeline</h3><span class="caption">Aug 2024 – May 2027</span></div><div class="timeline">' + tl + '</div></section>';
 
-    return hero('study', 'Study', 'Three hours of focused study every evening, at home.') + notice() +
+    var sToday = schedule(d), late = sToday.blocks.filter(function (b) { return b[2] === 'study'; })[1], lateMin = late[1] - late[0];
+    return hero('study', 'Study', 'Three hours ten of study every day, mostly in the evening at home.') + notice() +
       (state.saving && !state.dbV4 ? '<div class="notice">Assessments and study plans can\'t be saved yet. The database needs its one-time update for this version.</div>' : '') +
       '<section class="card a-study"><div style="display:flex;gap:16px;align-items:center">' + ring(today / tgtToday, 'study', hm(today), 'of ' + hm(tgtToday), true, 'Study today ' + hm(today) + ' of ' + hm(tgtToday)) +
-      '<div style="display:flex;flex-direction:column;gap:4px"><span class="eyebrow l-study">Today, at home from 4:30 pm</span><span class="title">' + (today >= tgtToday ? 'Target met' : hm(tgtToday - today) + ' to go') + '</span></div></div>' +
-      '<div class="chips"><button class="chip" data-act="study" data-v="90">+1 h 30 (4:30 block)</button><button class="chip" data-act="study" data-v="90">+1 h 30 (6:10 block)</button><button class="chip" data-act="study" data-v="10">+10 min</button><button class="chip" data-act="study" data-v="-10">−10 min</button></div></section>' +
+      '<div style="display:flex;flex-direction:column;gap:4px"><span class="eyebrow l-study">' + (sToday.middayReading ? 'Today: 30 min reading at the midday stop, then home from 5:00 pm' : 'Today, at home from 5:00 pm') + '</span><span class="title">' + (today >= tgtToday ? 'Target met' : hm(tgtToday - today) + ' to go') + '</span></div></div>' +
+      '<div class="chips">' + (sToday.middayReading ? '<button class="chip" data-act="study" data-v="30">+30 min (midday reading)</button>' : '') + '<button class="chip" data-act="study" data-v="90">+1 h 30 (5:00 block)</button><button class="chip" data-act="study" data-v="' + lateMin + '">+' + dur(lateMin).replace(' min', '').replace(' h ', ' h ') + ' (6:40 block)</button><button class="chip" data-act="study" data-v="10">+10 min</button><button class="chip" data-act="study" data-v="-10">−10 min</button></div></section>' +
       curCard +
       '<section class="card"><div class="card-head"><h3 class="heading">This week</h3><span class="fig-sm">' + hm(total) + ' / ' + hm(WEEK_STUDY_MIN) + '</span></div>' + bar('study', total / WEEK_STUDY_MIN, '', '') + perDay + '</section>' +
-      progCard + tlCard;
+      progCard + researchCard(d) + tlCard;
+  }
+  // Research path (Five Year Plan v32): research master's part time from July 2027, then the PhD. Replaces the job search.
+  var RESEARCH = [
+    ['2027-03-07', 'Proposal and Dr Mukesh Ray as principal supervisor', 'By early March 2027: topic agreed, proposal written'],
+    ['2027-03-11', 'Apply for a July 2027 start and the first scholarship round', 'Round opens 14 Jan; a bonus try'],
+    ['2027-05-02', 'Master of Urban Planning finishes', 'Degree formalised in May'],
+    ['2027-07-01', 'Research master\'s starts, part time', 'Master of Built Environment (Research), with or without a scholarship'],
+    ['2027-09-08', 'Main scholarship try, for a January 2028 start', 'Round opens 12 Mar; complete transcript by then'],
+    ['2028-06-30', 'Stage 1 assessment', 'About mid-2028'],
+    ['2028-12-31', 'Transfer into the PhD', 'Second half of 2028 if progress is strong'],
+    ['2029-03-08', 'First PhD scholarship round', 'Stipend from July 2029 if it succeeds; then every March and September']
+  ];
+  function researchCard(d) {
+    var key = ymd(d), next = null;
+    var rows = RESEARCH.map(function (r) {
+      var past = key > r[0], isNext = !past && !next; if (isNext) next = r;
+      return '<div class="tl-row' + (isNext ? ' now' : past ? '' : ' future') + '"><span class="tl-dot" aria-hidden="true"></span><span class="row-main"><span class="eyebrow">' + shortDate(r[0]) + ' ' + r[0].slice(0, 4) + (isNext ? ' · next' : '') + '</span><span class="row-title">' + esc(r[1]) + '</span><span class="row-sub">' + esc(r[2]) + '</span></span><span></span></div>';
+    }).join('');
+    var left = next ? daysBetween(key, next[0]) : 0;
+    return '<section class="card a-study"><span class="eyebrow l-study">Research path · UTS</span>' +
+      '<h3 class="heading" style="max-width:26ch">Flood risk and housing reform in Greater Sydney</h3>' +
+      (next ? '<span class="body" style="color:var(--ink)">Next: ' + esc(next[1].charAt(0).toLowerCase() + next[1].slice(1)) + ' · ' + (left > 0 ? left + ' days' : 'today') + '</span>' : '') +
+      '<div class="timeline">' + rows + '</div><span class="caption">Dates as UTS lists them for 2027; check each year.</span></section>';
   }
   function themeMode() { try { return localStorage.getItem('fn-theme') || 'auto'; } catch (x) { return 'auto'; } }
   function appearanceCard() {
@@ -1525,7 +1592,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var bKey = 'b' + di;
     var kcal = m.breakfast.kcal + m.lunch.kcal + m.dinner.kcal + m.snacks.kcal;
     var mealsCard = '<section class="card"><div class="card-head"><h3 class="heading">Today\'s meals</h3><span class="fig-sm l-health">' + kcal.toLocaleString('en-AU') + ' kcal</span></div><div class="list">' +
-      mealBtn('Breakfast', m.breakfast, bKey, '6:50') + mealBtn('Lunch', m.lunch, 'd' + ((di + 6) % 7), 'last night\'s dinner') + mealBtn('Dinner', m.dinner, 'd' + di, 'cook two portions') + mealBtn('Through the day', m.snacks, 's' + di, '') +
+      mealBtn('Breakfast', m.breakfast, bKey, sch.gym ? '6:10' : '7:30') + mealBtn('Lunch', m.lunch, 'd' + ((di + 6) % 7), 'last night\'s dinner') + mealBtn('Dinner', m.dinner, 'd' + di, m.dinner.reheat ? 'reheat' : 'cook ' + m.dinner.portions + ' portions') + mealBtn('Through the day', m.snacks, 's' + di, '') +
       '</div><button class="btn btn-secondary btn-small" data-act="shop">' + icon('bag', 18) + 'Weekly shopping list</button></section>';
 
     var series = bodySeries(), weights = series.filter(function (r) { return r.weight > 0; });
@@ -1544,7 +1611,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var weighDay = d.getDay() === 0 && !(state.body[key] && state.body[key].weight);
     var weightCard = '<section class="card a-health has-illo">' + illo('scale', 'corner') + '<div class="card-head"><span class="eyebrow l-health">Weight</span><span class="caption">' + esc(stage[1]) + ': ' + stage[0] + ' kg by ' + esc(stage[2]) + '</span></div>' +
       '<span class="fig-lg">' + (cur != null ? cur.toFixed(1) + ' kg' : 'Not weighed yet') + '</span>' +
-      (cur != null ? '<span class="body">' + (startW - cur >= 0 ? (startW - cur).toFixed(1) + ' kg lost' : (cur - startW).toFixed(1) + ' kg up') + ' since ' + shortDate(weights[0].date) + '. ' + Math.max(0, cur - stage[0]).toFixed(1) + ' kg to ' + stage[1].toLowerCase() + '.</span>' : '<span class="body">First weigh-in: Sunday 20 December, before breakfast.</span>') +
+      (cur != null ? '<span class="body">' + (startW - cur >= 0 ? (startW - cur).toFixed(1) + ' kg lost' : (cur - startW).toFixed(1) + ' kg up') + ' since ' + shortDate(weights[0].date) + '. ' + Math.max(0, cur - stage[0]).toFixed(1) + ' kg to ' + stage[1].toLowerCase() + '.</span>' : '<span class="body">First weigh-in: Sunday 27 December, before breakfast.</span>') +
       bar('health', cur != null ? (prevTarget - cur) / (prevTarget - stage[0]) : 0, '', '', { lg: true, onSoft: true }) +
       '<div class="kv">' +
       '<span>Average loss, last 4 weeks</span><span class="fig-sm">' + (rate != null ? rate.toFixed(2) + ' kg a week' : '–') + '</span>' +
@@ -1563,7 +1630,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       var k2 = (j2 + 1) % 7, dn = DINNERS[k2]; // Monday first
       week += '<button type="button" class="row-btn" data-act="recipe" data-k="d' + k2 + '"' + (k2 === di ? ' aria-current="date"' : '') + '>' +
         '<span class="thumb" style="' + photoBg(dn.photo, 200) + '"></span>' +
-        '<span class="row-main"><span class="eyebrow' + (k2 === di ? ' l-money' : '') + '">' + DAYS[k2] + (k2 === di ? ', today' : '') + '</span><span class="row-title">' + esc(dn.name) + '</span><span class="row-sub">' + dn.time + ', ' + dn.kcal + ' kcal a portion</span></span>' +
+        '<span class="row-main"><span class="eyebrow' + (k2 === di ? ' l-money' : '') + '">' + DAYS[k2] + (k2 === di ? ', today' : '') + '</span><span class="row-title">' + esc(dn.name) + '</span><span class="row-sub">' + (dn.reheat ? 'Reheat' : 'Cook ' + dn.portions + ' portions, ' + dn.time) + ', ' + dn.kcal + ' kcal a portion</span></span>' +
         '<span class="chev" aria-hidden="true">' + icon('chev', 18) + '</span></button>';
     }
     var bweek = '';
@@ -1571,7 +1638,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       var k3 = (j3 + 1) % 7, bf = BREAKFASTS[k3]; // Monday first
       bweek += '<button type="button" class="row-btn" data-act="recipe" data-k="b' + k3 + '"' + (k3 === di ? ' aria-current="date"' : '') + '>' +
         '<span class="thumb" style="' + photoBg(bf.photo, 200) + '"></span>' +
-        '<span class="row-main"><span class="eyebrow' + (k3 === di ? ' l-money' : '') + '">' + DAYS[k3] + (k3 === di ? ', today' : '') + '</span><span class="row-title">' + esc(bf.name) + '</span><span class="row-sub">' + esc(FRUIT[k3][1].split(',')[0].replace(/^./, function (c) { return c.toUpperCase(); })) + ' at 10:30, ' + bf.kcal + ' kcal breakfast</span></span>' +
+        '<span class="row-main"><span class="eyebrow' + (k3 === di ? ' l-money' : '') + '">' + DAYS[k3] + (k3 === di ? ', today' : '') + '</span><span class="row-title">' + esc(bf.name) + '</span><span class="row-sub">' + esc(FRUIT[k3][1].split(',')[0].replace(/^./, function (c) { return c.toUpperCase(); })) + ' at ' + (isGymDay(k3) ? '10:10' : '11:20') + ', ' + bf.kcal + ' kcal breakfast</span></span>' +
         '<span class="chev" aria-hidden="true">' + icon('chev', 18) + '</span></button>';
     }
     var bfCard = '<section class="card"><div class="card-head"><h3 class="heading">Breakfasts this week</h3><span class="caption">Same every week</span></div><div class="list">' + bweek + '</div></section>';
@@ -1591,7 +1658,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       '<h3 class="heading">Method</h3><ol class="steps">' + m.steps.map(function (s) { return '<li><span>' + esc(s) + '</span></li>'; }).join('') + '</ol>' +
       '<button type="button" class="btn btn-secondary" data-act="close">Close</button>');
   }
-  var shopState = {}; try { shopState = JSON.parse(localStorage.getItem('fn-shop2') || '{}'); } catch (x) { shopState = {}; }
+  var shopState = {}; try { shopState = JSON.parse(localStorage.getItem('fn-shop3') || '{}'); } catch (x) { shopState = {}; }
   var shopStore = 'Aldi';
   function shopSheet() {
     function body() {
@@ -1599,7 +1666,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       var extras = week.filter(function (f) { return !f.onList; });
       return '<h2 class="title" id="sheet-title">Weekly shop</h2>' +
         '<div class="kv">' + kvRow('Spent this week', money(fw.spent, true) + ' / ' + money(FOOD_WEEK)) + kvRow(fw.diff >= 0 ? 'Under budget, to cash extra' : 'Over budget, from cash extra', money(Math.abs(fw.diff), true), 'total') + '</div>' +
-        '<p class="body" style="margin:0">Aldi first, then Coles. Tap Bought and enter the amount and price; the tick goes on by itself. Pantry: buy only when it runs low (weekly use in brackets).</p>' +
+        '<p class="body" style="margin:0">One Aldi shop at Saturday\'s midday stop; Coles only for what Aldi doesn\'t have. Tap Bought and enter the amount and price; the tick goes on by itself. Pantry: buy only when it runs low (weekly use in brackets).</p>' +
         '<div class="tabs" role="group" aria-label="Store">' + Object.keys(SHOP).map(function (s) { return '<button type="button" data-shop-store="' + s + '" aria-pressed="' + (s === shopStore) + '">' + s + '</button>'; }).join('') + '</div>' +
         '<div class="list">' + list.map(function (it, i) {
           var id = shopStore + i, buys = week.filter(function (f) { return f.item === it; }), paid = sum(buys, function (f) { return f.price; }), done = !!shopState[id] || buys.length > 0;
@@ -1613,35 +1680,35 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
         '<div class="btn-row"><button type="button" class="btn btn-secondary btn-small" data-shop-clear="1">Clear ticks</button><button type="button" class="btn btn-primary btn-small" data-act="close">Done</button></div>';
     }
     openSheet(body());
-    sheet.onchange = function (e) { var id = e.target.getAttribute && e.target.getAttribute('data-shop-item'); if (!id) return; shopState[id] = e.target.checked; try { localStorage.setItem('fn-shop2', JSON.stringify(shopState)); } catch (x) {} e.target.closest('.check').classList.toggle('done', e.target.checked); };
+    sheet.onchange = function (e) { var id = e.target.getAttribute && e.target.getAttribute('data-shop-item'); if (!id) return; shopState[id] = e.target.checked; try { localStorage.setItem('fn-shop3', JSON.stringify(shopState)); } catch (x) {} e.target.closest('.check').classList.toggle('done', e.target.checked); };
     sheet.onclick = function (e) {
       var st = e.target.closest('[data-shop-store]'); if (st) { shopStore = st.getAttribute('data-shop-store'); sheet.innerHTML = body(); return; }
       var bt = e.target.closest('[data-buy]'); if (bt) { var v = bt.getAttribute('data-buy'), it = v === 'extra' ? null : SHOP[shopStore][+v]; closeSheet(); boughtSheet(shopStore, it); return; }
       var bd = e.target.closest('[data-buy-del]'); if (bd) { if (!confirmDel(bd)) return; write({ t: 'food_buys', a: 'delete', id: bd.getAttribute('data-buy-del') }); sheet.innerHTML = body(); return; }
-      if (e.target.closest('[data-shop-clear]')) { shopState = {}; try { localStorage.removeItem('fn-shop2'); } catch (x) {} sheet.innerHTML = body(); }
+      if (e.target.closest('[data-shop-clear]')) { shopState = {}; try { localStorage.removeItem('fn-shop3'); } catch (x) {} sheet.innerHTML = body(); }
     };
   }
 
   /* ---------------- food spending: what each shop really cost ---------------- */
-  var FOOD_WEEK = 165, CASH_EXTRA = 26.51;
-  // Food weeks run Monday to Sunday; the very first live one also takes Sunday 20 December (the first dinner, eaten again as Monday's lunch).
+  var FOOD_WEEK = 145; // four-meal Aldi menu, an estimate until two real shops are logged
+  // Food weeks run Monday to Sunday; the first one of the Five Year Plan also takes Sunday 27 December (the first batch dinner, eaten again as Monday's lunch).
   function foodIn(ws) {
     var a = ymd(ws), b = ymd(addDays(ws, 7));
-    if (a === '2026-12-21') a = '2026-12-20'; else if (b === '2026-12-21') b = '2026-12-20';
+    if (a === '2026-12-28') a = '2026-12-27'; else if (b === '2026-12-28') b = '2026-12-27';
     return state.foodBuys.filter(function (f) { return f.date >= a && f.date < b; });
   }
-  function foodWeek(ws) { var spent = sum(foodIn(ws), function (f) { return f.price; }); return { spent: spent, diff: FOOD_WEEK - spent, cashExtra: CASH_EXTRA + FOOD_WEEK - spent }; }
+  function foodWeek(ws) { var spent = sum(foodIn(ws), function (f) { return f.price; }); return { spent: spent, diff: FOOD_WEEK - spent, cashExtra: cashExtraPlan(ws) + FOOD_WEEK - spent }; }
   // Real weekly average: every completed food week from the week of the first logged purchase, a week with nothing logged counting as $0.
   function foodStats(ws) {
     if (!state.foodBuys.length) return null;
     var first = state.foodBuys.reduce(function (m, f) { return f.date < m ? f.date : m; }, state.foodBuys[0].date);
-    var fws = first === '2026-12-20' ? parseYmd('2026-12-21') : weekStart(parseYmd(first));
+    var fws = first === '2026-12-27' ? parseYmd('2026-12-28') : weekStart(parseYmd(first));
     var n = Math.round((ws - fws) / (7 * 864e5));
     if (n < 1) return null;
     var total = 0; for (var i = 0; i < n; i++) total += sum(foodIn(addDays(fws, 7 * i)), function (f) { return f.price; });
     return { weeks: n, total: total, avg: total / n };
   }
-  // Food expected for a whole week: the $165 plan until 2 completed weeks exist, then the real weekly average.
+  // Food expected for a whole week: the $145 plan until 2 completed weeks exist, then the real weekly average.
   function foodPlanWeek(ws) { var s = foodStats(ws); return s && s.weeks >= 2 ? s.avg : FOOD_WEEK; }
   function foodYearCard(d) {
     var s = foodStats(weekStart(d)), planYear = FOOD_WEEK * 52, rows, note;
@@ -1671,10 +1738,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   function foodCard(d) {
     var ws = weekStart(d), fw = foodWeek(ws), list = foodIn(ws), stores = {}, fs = foodStats(ws);
     list.forEach(function (f) { stores[f.store] = (stores[f.store] || 0) + f.price; });
-    return '<section class="card a-money"><div class="card-head"><span class="eyebrow l-money">Food and coffee · this week</span><span class="caption">' + (ymd(ws) === '2026-12-21' ? 'from Sun 20 Dec' : 'from Mon ' + ws.getDate() + ' ' + MONTHS[ws.getMonth()].slice(0, 3)) + '</span></div>' +
+    return '<section class="card a-money"><div class="card-head"><span class="eyebrow l-money">Food and coffee · this week</span><span class="caption">' + (ymd(ws) === '2026-12-28' ? 'from Sun 27 Dec' : 'from Mon ' + ws.getDate() + ' ' + MONTHS[ws.getMonth()].slice(0, 3)) + '</span></div>' +
       '<span class="fig-lg">' + money(fw.spent, true) + ' <span class="caption">of ' + money(FOOD_WEEK) + '</span></span>' + bar('money', fw.spent / FOOD_WEEK, '', '', { lg: true, onSoft: true }) +
       '<span class="body" style="color:var(--ink)">' + (fw.spent === 0 ? 'Nothing bought yet this week. Tap Bought next to each item as you shop.' : fw.diff >= 0 ? money(fw.diff, true) + ' under budget: it goes to this week\'s cash extra.' : money(-fw.diff, true) + ' over budget: taken from this week\'s cash extra.') + '</span>' +
-      '<div class="kv">' + Object.keys(stores).map(function (s) { return kvRow(esc(s), money(stores[s], true)); }).join('') + (fs ? kvRow('Real weekly average (' + fs.weeks + ' week' + (fs.weeks === 1 ? '' : 's') + ')', money(fs.avg, true)) : '') + kvRow('Cash extra this week, all costs counted (plan ' + money(CASH_EXTRA, true) + ')', money(liveWeek(d).cashExtra, true), 'total') + '</div>' +
+      '<div class="kv">' + Object.keys(stores).map(function (s) { return kvRow(esc(s), money(stores[s], true)); }).join('') + (fs ? kvRow('Real weekly average (' + fs.weeks + ' week' + (fs.weeks === 1 ? '' : 's') + ')', money(fs.avg, true)) : '') + kvRow('Cash extra this week, all costs counted (plan ' + money(cashExtraPlan(d), true) + ')', money(liveWeek(d).cashExtra, true), 'total') + '</div>' +
       '<button class="btn btn-secondary btn-small" data-act="shop" style="background:var(--money-track)">' + icon('bag', 18) + 'Shopping list and prices</button></section>';
   }
   function boughtSheet(store, item) {
@@ -1834,13 +1901,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       '<span class="caption">ATO logbook: 12 continuous weeks covering every trip, with date, odometer start and end, km and purpose. Keep it for 5 years; it stays valid for 5 years.</span></section>';
 
     // Budget plan
-    var bizT = BUDGET_BIZ.reduce(function (s, b) { return s + b[1]; }, 0), taxT = BUDGET_TAX.reduce(function (s, b) { return s + b[1]; }, 0), perT = BUDGET_PERSONAL.reduce(function (s, b) { return s + b[1]; }, 0);
+    var bizT = BUDGET_BIZ.reduce(function (s, b) { return s + b[1]; }, 0), taxT = BUDGET_TAX.reduce(function (s, b) { return s + b[1]; }, 0), perT = budgetPersonal(d).reduce(function (s, b) { return s + b[1]; }, 0);
     function lines(arr) { return arr.map(function (b) { return kvRow(esc(b[0]), minus(b[1], true)); }).join(''); }
     var budgetCard = '<section class="card"><div class="card-head"><h3 class="heading">Weekly budget</h3><span class="caption">At ' + money(DAY_TARGET) + ' a day</span></div>' +
       '<div class="kv">' + kvRow('Receipts after fees (' + money(DAY_TARGET) + ' × 7)', money(WEEK_TARGET, true), 'total') +
       lines(BUDGET_BIZ) + lines(BUDGET_TAX) + kvRow('Available after business costs and tax', money(WEEK_TARGET - bizT - taxT, true), 'total') +
-      lines(BUDGET_PERSONAL) + kvRow('Cash extra (unlisted costs and savings)', money(WEEK_TARGET - bizT - taxT - perT, true), 'total') + '</div>' +
-      '<span class="caption">Break-even: ' + money(DAY_BREAKEVEN, true) + ' a day.</span></section>';
+      lines(budgetPersonal(d)) + kvRow('Cash extra (unlisted costs and savings)', money(WEEK_TARGET - bizT - taxT - perT, true), 'total') + '</div>' +
+      '<span class="caption">Break-even: ' + money(dayBreakeven(d), true) + ' a day. ' + (bothGyms(d) ? 'Until Anytime Fitness ends (about 14 February 2027) you pay both gyms and have iCloud+ instead of Apple One; from then personal costs are ' + money(557.51, true) + ' a week and the cash extra ' + money(44.96, true) + '.' : 'One gym (Virgin Active) and Apple One.') + ' The tax set-aside is ' + money(TAX_WEEKLY, true) + ' a week at the target and moves 38.2% with every dollar above or below it.</span></section>';
 
     return hero('money', 'Money', 'Uber balance, bills, tax, BAS and the weekly budget.') + notice() + liveCard(d) + chargeYearCard(d) + foodYearCard(d) + accountsCard(d) + walletCard(d) + billsCard(d) + splendCard(d) + taxCard + expCard + statementsCard(d) + catchUpCard() + basCard + itCard + lbCard + budgetCard +
       appearanceCard() +
@@ -1851,11 +1918,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   /* ---------------- this week, live: earnings − costs − tax − personal = cash extra ---------------- */
   // Variable costs are real (charging, food, cash-out fees, one-off expenses). Fixed bills count as their weekly share:
   // from the Bills list when a bill of that type exists, otherwise the plan figure.
-  // Days not finished yet use the plan: charging at $35 a day until 14 days of real charging exist, then the real daily average; $165 food until you have shopped.
+  // Days not finished yet use the plan: charging at $35 a day until 14 days of real charging exist, then the real daily average; $145 food until you have shopped.
   // Tax follows the real numbers: GST = earnings/11 − GST credits on business costs; income tax + Medicare move 32c per dollar of profit.
   var FIXED = [ // [expense type, plan weekly amount, business %, includes GST]
     ['Splend', 449.01, 80, true], ['Car wash', 35, 80, true], ['Vodafone', 36.96, 50, true],
-    ['Rent', 310, 0, false], ['Utilities', 40, 0, true], ['Subscriptions', 6.92 + 11.13 + 11.20 + 5.76, 0, true], ['Gym membership', 25.95, 0, true]
+    ['Rent', 310, 0, false], ['Utilities', 40, 0, true], ['Subscriptions', 6.92 + 11.13 + 11.20 + 5.76, 0, true], ['Gym membership', 27.50, 0, true] // gym and subscriptions follow gymWeek() and subsWeek() by date
   ];
   var CHARGE_DAY = 35, INCOME_TAX_WEEK = 69.20 + 17.06, PROFIT_MARGINAL = 0.32;
   // Splend subscription: started Mon 11 Sep 2023, agreement end 11 Sep 2028, less 38 weeks off at the end = ends Mon 20 Dec 2027 (223 weekly payments).
@@ -1906,10 +1973,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     costs.forEach(function (c) { var g = c.gst != null ? c.gst : 0; full += c.amt; credits += g * c.pct / 100; ded += (c.amt - g) * c.pct / 100; });
     return { full: full, credits: credits, ded: ded };
   }
-  function fixedShares() {
+  function fixedShares(ws) {
     return FIXED.map(function (f) {
       var bills = state.bills.filter(function (b) { return b.active && b.category === f[0]; });
-      var amt = bills.length ? sum(bills, function (b) { return b.amount * (EVERY_WEEKS[b.every] || 0); }) : f[1];
+      var plan = f[0] === 'Gym membership' ? gymWeek(ws) : f[0] === 'Subscriptions' ? subsWeek(ws) : f[1];
+      var amt = bills.length ? sum(bills, function (b) { return b.amount * (EVERY_WEEKS[b.every] || 0); }) : plan;
       var pct = bills.length ? bills[0].businessPct : f[2];
       return { name: f[0], amt: amt, pct: pct, gst: f[3] ? amt / 11 : 0, fromBills: bills.length > 0 };
     });
@@ -1931,7 +1999,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var cashFees = sum(state.cashouts.filter(function (c) { return c.date >= a && c.date < b; }), function (c) { return c.fee; });
     var others = ex.filter(function (e) { return e.category !== 'Charging' && fixedNames.indexOf(e.category) < 0; });
     var otherBiz = others.filter(function (e) { return e.businessPct > 0; }), otherPersonal = others.filter(function (e) { return !(e.businessPct > 0); });
-    var fx = fixedShares(), fxBiz = fx.filter(function (f) { return f.pct > 0; }), fxPers = fx.filter(function (f) { return !(f.pct > 0); });
+    var fx = fixedShares(ws), fxBiz = fx.filter(function (f) { return f.pct > 0; }), fxPers = fx.filter(function (f) { return !(f.pct > 0); });
     var food = foodWeek(ws).spent, foodUsed = over ? food : Math.max(food, foodPlanWeek(ws));
     var tolls = sum(inWeek(state.shifts, ws), function (s) { return s.tolls || 0; }); // paid back exactly: neutral
     var bizCosts = [{ amt: chargeReal + chargePlanRest, pct: 80, gst: (chargeReal + chargePlanRest) / 11 }, { amt: cashFees, pct: 100, gst: 0 }]
@@ -1944,7 +2012,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var cashExtra = ce(earn);
     // Break-even: the weekly earnings at which cash extra = 0, with these costs (about 62c of each extra dollar is kept after tax).
     function solve(goal) { var lo = 0, hi = 20000; for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (ce(m) < goal) lo = m; else hi = m; } return hi; }
-    var breakEven = solve(0), planKeep = solve(CASH_EXTRA);
+    var breakEven = solve(0), planKeep = solve(cashExtraPlan(ws));
     // Tax to set aside so far: on what is earned, with fixed costs counted for the days gone.
     var frac = over ? 1 : Math.min(1, (idx + 1) / 7);
     var soFar = weekBits([{ amt: chargeReal, pct: 80, gst: chargeReal / 11 }, { amt: cashFees, pct: 100, gst: 0 }]
@@ -1969,7 +2037,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       '<span class="fig-lg">' + money(w.earn, true) + ' <span class="caption">earned</span></span>' + markBar(w.earn, w.breakEven, WEEK_TARGET) +
       '<span class="body" style="color:var(--ink)">' + (toBe > 0 ? money(toBe, true) + ' more to break even (' + money(w.breakEven, true) + ' this week' + (w.daysLeft ? ', ' + money(toBe / w.daysLeft, true) + ' a day' : '') + ').' : 'Break-even reached (' + money(w.breakEven, true) + ').') +
       ' ' + (toT > 0 ? money(toT, true) + ' to the ' + money(WEEK_TARGET) + ' target.' : 'Target reached.') + '</span>' +
-      '<span class="caption">Cash extra this week: <b style="color:var(--' + (w.cashExtra >= 0 ? 'ink' : 'money-label') + ')">' + money(w.cashExtra, true) + '</b> (plan ' + money(CASH_EXTRA, true) + '). ' + (w.planKeep > w.earn ? 'Earn ' + money(w.planKeep, true) + ' to keep the plan\'s cash extra.' : '') + '</span>';
+      '<span class="caption">Cash extra this week: <b style="color:var(--' + (w.cashExtra >= 0 ? 'ink' : 'money-label') + ')">' + money(w.cashExtra, true) + '</b> (plan ' + money(cashExtraPlan(d), true) + '). ' + (w.planKeep > w.earn ? 'Earn ' + money(w.planKeep, true) + ' to keep the plan\'s cash extra.' : '') + '</span>';
     if (compact) return head + '</section>';
     function fxRow(f) { return kvRow(esc(f.name) + (f.fromBills ? '' : ' (plan)') + (f.pct ? ', ' + f.pct + '% business' : ''), minus(f.amt, true)); }
     return head + '<div class="kv">' +
@@ -2192,8 +2260,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   }
 
   /* ---------------- catching up: past months, regular payments, accountant report ---------------- */
-  var CATCHUP_PRESETS = [['Splend', 'Splend', 449.01, 'week', 80], ['Vodafone', 'Vodafone', 160.17, 'month', 50], ['Rent', 'Rent', 310, 'week', 0], ['Anytime Fitness', 'Gym membership', 112.45, 'month', 0],
-    ['Claude AI', 'Subscriptions', 30, 'month', 0], ['Higgsfield', 'Subscriptions', 48.25, 'month', 0], ['Microsoft 365', 'Subscriptions', 48.55, 'month', 0], ['Apple One', 'Subscriptions', 24.95, 'month', 0]];
+  var CATCHUP_PRESETS = [['Splend', 'Splend', 449.01, 'week', 80], ['Vodafone', 'Vodafone', 160.17, 'month', 50], ['Rent', 'Rent', 310, 'week', 0], ['Anytime Fitness', 'Gym membership', 112.45, 'month', 0], ['Virgin Active', 'Gym membership', 55, 'fortnight', 0],
+    ['Claude AI', 'Subscriptions', 30, 'month', 0], ['Higgsfield', 'Subscriptions', 48.25, 'month', 0], ['Microsoft 365', 'Subscriptions', 48.55, 'month', 0], ['iCloud+', 'Subscriptions', 1.49, 'month', 0], ['Apple One', 'Subscriptions', 24.95, 'month', 0]];
   var BOOKS_START = '2026-07-01'; // financial year 2026–27 starts here: the first quarter the records cover
   function lastDayOf(m) { var p = m.split('-'); return ymd(new Date(+p[0], +p[1], 0)); }
   function addEvery(baseStr, every, i) {
@@ -2486,10 +2554,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var key = ymd(d), w = workoutFor(d), done = gymSummary(key), wk = w || 'A';
     var plan = WORKOUTS[wk].map(function (k) { var e = exDef(k), t = exTarget(k, key);
       return '<div class="row"><div class="row-main"><span class="row-title">' + esc(e.name) + (e.machineName && e.machineName !== e.name && e.m !== 'dumbbells' && e.m !== 'mat' ? ' · ' + esc(e.machineName) : '') + '</span><span class="row-sub">' + esc(t.text) + (t.note ? ' · ' + esc(t.note) : '') + '</span></div><span class="fig-sm' + (t.plateau ? ' l-money' : '') + '">' + (t.kg ? t.kg + ' kg' : '') + '</span><span></span></div>'; }).join('');
-    return '<section class="card a-health has-illo">' + illo('gym', 'corner') + '<span class="eyebrow l-health">' + (w ? 'Gym today · 5:40, Anytime Fitness Rhodes' : 'Gym days: Mon A, Tue B, Thu A, Fri B') + '</span>' +
+    return '<section class="card a-health has-illo">' + illo('gym', 'corner') + '<span class="eyebrow l-health">' + (w ? 'Gym today · 12:05, Virgin Active' : 'Gym days: Mon, Wed, Fri at lunch · A and B alternate') + '</span>' +
       '<span class="title">Workout ' + wk + (done ? ' · done' : '') + '</span>' +
       (done ? '<span class="body" style="color:var(--ink)">' + done.exercises + ' exercises, ' + done.sets + ' sets' + (done.cardio ? ', ' + Math.round(done.cardio) + ' min elliptical' : '') + '.</span>' :
-        '<span class="body" style="color:var(--ink)">70 min door to door: 10 min walk there · 50 min in the gym (elliptical 8 min · weights ≈ 27 min, 75 s rest between sets · elliptical 12 min · stretch 3 min) · 10 min walk home.</span>') +
+        '<span class="body" style="color:var(--ink)">50 min in the gym: cardio warm-up 8 min · machines about 37 min, 75 s rest between sets · stretch 5 min. Parked by 12:05 and out of the car park by 1:35, inside the 2-hour limit.</span>') +
       '<div class="list">' + plan + '</div>' +
       '<button class="btn btn-primary btn-small" data-act="gym-log" data-v="' + wk + '">' + icon('dumbbell', 18) + (done ? 'Edit today\'s workout' : 'Log workout ' + wk) + '</button>' +
       '<div class="btn-row"><button class="btn btn-secondary btn-small" data-act="gym-log" data-v="' + (wk === 'A' ? 'B' : 'A') + '">Log workout ' + (wk === 'A' ? 'B' : 'A') + ' instead</button><button class="btn btn-secondary btn-small" data-act="machines">Machines</button></div></section>';
@@ -2541,7 +2609,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   }
   function machinesSheet() {
     var list = allMachines();
-    openSheet('<h2 class="title" id="sheet-title">Machines</h2><p class="body" style="margin:0">The usual Anytime Fitness floor. Rename a machine to match the one at Rhodes, hide what isn\'t there, or add one.</p>' +
+    openSheet('<h2 class="title" id="sheet-title">Machines</h2><p class="body" style="margin:0">The usual gym floor. Rename a machine to match the one at Rhodes, hide what isn\'t there, or add one.</p>' +
       '<form id="f-mac" style="display:flex;flex-direction:column;gap:12px" novalidate>' + list.map(function (m) {
         return '<div class="two" data-mac="' + esc(m.key) + '" data-kind="' + m.kind + '" style="align-items:center"><div class="field"><input type="text" maxlength="40" aria-label="Name" value="' + esc(m.name) + '"></div>' +
           '<label class="chip" style="display:flex;gap:8px;align-items:center"><input type="checkbox"' + (m.hidden ? '' : ' checked') + '> At Rhodes</label></div>'; }).join('') +
@@ -2586,14 +2654,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var rows = state.walks.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 5).map(function (w) {
       return '<div class="row"><div class="row-main"><span class="row-title">' + shortDate(w.date) + ' · ' + w.minutes + ' min</span><span class="row-sub">' + (w.km ? w.km + ' km · ' + pace(w.minutes, w.km) : 'distance not entered') + (w.hr ? ' · ' + w.hr + ' bpm' : '') + '</span></div>' +
         '<span class="fig-sm">' + (w.km ? w.km + ' km' : '') + '</span><button class="link-btn" data-act="del" data-c="walks" data-id="' + esc(w.id) + '" aria-label="Delete walk">Delete</button></div>'; }).join('');
-    return '<section class="card a-health has-illo">' + illo('sunrise', 'corner') + '<span class="eyebrow l-health">' + (planned ? 'Homebush Bay walk today · 1 h 10 door to door' : 'Walks: Wed, Sat, Sun · 1 h 10') + '</span>' +
+    return '<section class="card a-health has-illo">' + illo('sunrise', 'corner') + '<span class="eyebrow l-health">' + (planned ? 'Homebush Bay walk today · 6:10, 1 h 20 door to door' : 'Walks: Tue, Thu, Sat, Sun · 1 h 20') + '</span>' +
       (st ? '<span class="fig-lg" id="walk-clock">' + clockText(Date.now() - st) + '</span><span class="body" style="color:var(--ink)">Walking since ' + clockAp(new Date(st).getHours() * 60 + new Date(st).getMinutes()) + '. Start the Outdoor Walk on your Watch too, for the distance.</span>' +
         '<div class="btn-row"><button class="btn btn-primary" data-act="walk-stop">Finish walk</button><button class="btn btn-secondary" data-act="walk-cancel">Cancel</button></div>' :
         '<span class="title">' + (today.length ? 'Walk done: ' + today[0].minutes + ' min' + (today[0].km ? ', ' + today[0].km + ' km' : '') : planned ? 'Bay walk day' : 'Walk') + '</span>' +
         '<div class="btn-row"><button class="btn btn-primary btn-small" data-act="walk-start">' + icon('walk', 18) + 'Start timer</button><button class="btn btn-secondary btn-small" data-act="walk-log">Enter from Watch</button></div>') +
       '<div class="kv">' + kvRow('This week', wk.length + ' walk' + (wk.length === 1 ? '' : 's') + ', ' + min + ' min' + (km ? ', ' + km.toFixed(2) + ' km' : '')) +
       kvRow('Pace, last walk', all.length ? pace(all[all.length - 1].minutes, all[all.length - 1].km) : '–') + kvRow('Pace, first walk', all.length ? pace(all[0].minutes, all[0].km) : '–') + '</div>' +
-      (rows ? '<div class="list">' + rows + '</div>' : '') + '</section>';
+      (rows ? '<div class="list">' + rows + '</div>' : '') +
+      (planned ? '<span class="caption">Rain, heat or sore knees: 50 minutes on the elliptical or treadmill at Virgin Active instead, on the gym-day timetable. Pace: 5 km an hour for weeks 1 to 4, 5.5 for weeks 5 to 8, then up to 6.</span>' : '') + '</section>';
   }
   function walkSheet(minutes) {
     openSheet('<h2 class="title" id="sheet-title">Walk</h2><p class="body" style="margin:0">From your Apple Watch: Fitness app → the walk → Workout Time and Distance.</p>' +
@@ -2624,7 +2693,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var n = 0, low = 0; for (var i = 0; i < 4 && n < 3; i++) { var doc = dayDoc(ymd(addDays(d, -i))); if (doc.energy || doc.sleep || doc.stress) { n++; if (lowDay(doc)) low++; } }
     return low >= 2;
   }
-  var LIGHT_DAY = 'Lighter day: finish driving at 2:00 pm, study 1 h 30 instead of 3 h, an easy Homebush Bay walk instead of the gym, in bed by 9:00 pm.';
+  var LIGHT_DAY = 'Lighter day: finish driving at 2:00 pm, study 1 h 30 instead of 3 h 10, an easy Homebush Bay walk instead of the gym, in bed by 9:30 pm.';
   function checkinCard(d) {
     var key = ymd(d), doc = dayDoc(key), done = doc.energy && doc.sleep && doc.stress;
     return '<section class="card"><div class="card-head"><h3 class="heading">Evening check-in</h3><span class="caption">' + (done ? 'Done for today' : 'Takes 5 seconds') + '</span></div>' +
@@ -2647,8 +2716,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     openSheet('<h2 class="title" id="sheet-title">Log shift</h2>' +
       '<form id="f-shift" style="display:flex;flex-direction:column;gap:14px" novalidate>' +
       '<div class="field"><label for="s-date">Date</label><input id="s-date" type="date" value="' + ymd(d) + '" required></div>' +
-      '<div class="field"><label for="s-nh">Normal-rate driving</label><div class="two"><input id="s-nh" type="number" inputmode="numeric" min="0" max="16" value="5" aria-label="Hours"><input id="s-nm" type="number" inputmode="numeric" min="0" max="59" step="5" value="50" aria-label="Minutes"></div><span class="hint">Hours and minutes online, not counting the homeward hour. Plan: 5 h 50.</span></div>' +
-      '<div class="field"><label for="s-hm">Homeward driving (minutes)</label><input id="s-hm" type="number" inputmode="numeric" min="0" max="180" step="5" value="60"></div>' +
+      '<div class="field"><label for="s-nh">Normal-rate driving</label><div class="two"><input id="s-nh" type="number" inputmode="numeric" min="0" max="16" value="' + Math.floor(schedule(d).normalMin / 60) + '" aria-label="Hours"><input id="s-nm" type="number" inputmode="numeric" min="0" max="59" step="5" value="' + schedule(d).normalMin % 60 + '" aria-label="Minutes"></div><span class="hint">Hours and minutes online at the normal rate, not counting destination trips. Plan: ' + dur(schedule(d).normalMin) + '.</span></div>' +
+      '<div class="field"><label for="s-hm">Destination trips, to the gym or home (minutes)</label><input id="s-hm" type="number" inputmode="numeric" min="0" max="180" step="5" value="' + schedule(d).destMin + '"></div>' +
       '<div class="two"><div class="field"><label for="s-g">Gross fares ($)</label><input id="s-g" type="number" inputmode="decimal" min="0" step="0.01" placeholder="incl. GST"></div>' +
       '<div class="field"><label for="s-f">Uber fees ($)</label><input id="s-f" type="number" inputmode="decimal" min="0" step="0.01" placeholder="service fee"></div></div>' +
       '<div class="field"><label for="s-r">Earnings after fees ($)</label><input id="s-r" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 245.00" required><span class="hint">Fills in from gross fares minus fees. Gross fares and fees are needed for the BAS — they are in the Uber app under the trip or weekly statement.</span></div>' +
