@@ -41,3 +41,7 @@ Run once: Supabase → SQL Editor → New query → paste `update-v1.1.sql` → 
 ## Update for version 1.9 (your picks follow your account)
 
 Run once: Supabase → SQL Editor → New query → paste `update-v1.9.sql` → Run (accept the "destructive operations" warning — it only refers to the privacy rule on the new table). It adds one table and changes nothing you have logged. Until then the app works as before and shows a notice: the daily target, the theme and the shopping-list ticks stay on each phone. After it runs, the first device that opens the app saves the picks it already has to your account, and every other device then follows them.
+
+## Version 1.10 (plan to-dos, backup walk days, scholarship rounds, car handover, stipend phase)
+
+No database step: everything new is saved with your picks in the `settings` table from version 1.9, so it follows your account onto every device.
