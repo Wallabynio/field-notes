@@ -360,7 +360,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.7.0';
+  var APP_VERSION = '1.8.0';
   // Five Year Plan (v32): the routine starts Monday 28 December 2026 and the plan runs to Sunday 26 December 2031.
   var PLAN_START = '2026-12-28', PLAN_END = '2031-12-26';
   // Two kinds of day. Walk days (Tue, Thu, Sat, Sun): 4 h 55 normal rate + 1 h home trip. Gym days (Mon, Wed, Fri): 4 h 15 normal rate + 2 h destination trips (to the gym, then home).
@@ -398,10 +398,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   // Driving less, step by step. Each step is taken only once its trigger has happened, so you choose it (Money → Daily target).
   // tax = [GST, income tax, Medicare] set aside a week; cash = cash extra a week with personal costs of $557.51; be = break-even a day on the same hours.
   var STEPS = [
-    { day: 220, name: 'Full time, own car', when: 'From the handover on 20 December 2027 until the real insurance and green slip costs are known', hours: 'about 42 h', tax: [93.52, 89.20, 18.39], cash: 109.04, be: 194.80 },
-    { day: 200, name: 'Step 1', when: 'Car handed over and the real insurance and green slip costs known (January 2028)', hours: 'about 38 h (4 h less)', tax: [83.22, 58.28, 16.33], cash: 45.71, be: 189.44 },
-    { day: 195, name: 'Step 2', when: 'Six months of real 2028 car costs at or under the estimate, or the transfer into the PhD approved (second half of 2028)', hours: 'about 37 h (5 h less)', tax: [80.85, 51.15, 15.86], cash: 31.81, be: 187.65 },
-    { day: 185, name: 'Floor', when: 'Never plan below this while there is no stipend (break-even is about $184 a day)', hours: 'about 35 h', tax: [76.11, 36.90, 14.91], cash: 4.01, be: 184.07 }
+    { day: 220, name: 'Full time, own car', when: 'From the handover on 20 December 2027 until the real insurance and green slip costs are known', hours: '42 h 25 min', tt: [1563.33, 95.64, 95.56, 18.81, 680.98, 123.47], tax: [93.52, 89.20, 18.39], cash: 109.04, be: 194.80 },
+    { day: 200, name: 'Step 1', when: 'Car handed over and the real insurance and green slip costs known (January 2028)', hours: '38 h 55 min (3 h 30 less)', tt: [1423.33, 84.81, 63.05, 16.65, 612.45, 54.94], tax: [83.22, 58.28, 16.33], cash: 45.71, be: 189.44 },
+    { day: 195, name: 'Step 2', when: 'Six months of real 2028 car costs at or under the estimate, or the transfer into the PhD approved (second half of 2028)', hours: '37 h 45 min (4 h 40 less)', tt: [1376.67, 81.64, 53.56, 16.02, 593.92, 36.41], tax: [80.85, 51.15, 15.86], cash: 31.81, be: 187.65 },
+    { day: 185, name: 'Floor', when: 'Never plan below this while there is no stipend (break-even is about $184 a day)', hours: '36 h (6 h 25 less)', tt: [1306.67, 76.90, 39.33, 15.07, 566.11, 8.60], tax: [76.11, 36.90, 14.91], cash: 4.01, be: 184.07 }
   ];
   // Stipend phase (scholarship, 2026 rate $40,500 a year tax free, about $779 a week): driving days at $215. Shown for planning only.
   var STIPEND = [[1, 215, 262.07, 1.90, 157.52, 'about 6 h'], [2, 430, 330.45, 16.47, 289.57, 'about 12 h'], [3, 645, 398.83, 31.04, 421.62, 'about 18 h']];
@@ -635,8 +635,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
 
   // Five Year Plan v32 timetables. Walk days: Tue, Thu, Sat, Sun. Gym days (Virgin Active at lunch): Mon, Wed, Fri.
   // Every day: wake 6:00, dinner 4:00–5:00, study 3 h 10 (30 min of it is reading at the midday stop on Tue, Thu and Sun), bed at 10:00.
+  // Shorter days (Five Year Plan v33): on a lower daily target the day finishes earlier. Normal-rate driving is cut 30 min ($200), 40 min ($195) or
+  // 55 min ($185 floor) a day: first from the afternoon drive, then from the late-morning drive. The freed time is free time before dinner.
+  var STEP_CUT = [0, 30, 40, 55];
   function schedule(d) {
     var dow = d.getDay(), gym = GYM_DAYS.indexOf(dow) >= 0, sat = dow === 6, reading = !gym && !sat;
+    var ph = phase(d), cut = ph.car ? STEP_CUT[ph.step] : 0;
     var dinner = [960, 1020, 'money', dow === 1 || dow === 4 || dow === 6 ? 'Reheat and eat dinner' : 'Cook and eat dinner'];
     var evening = reading ? [
       [1020, 1110, 'study', 'Study'], [1110, 1120, 'neutral', 'Short break'], [1120, 1190, 'study', 'Study'],
@@ -645,43 +649,31 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       [1020, 1110, 'study', 'Study'], [1110, 1120, 'neutral', 'Short break'], [1120, 1220, 'study', 'Study'],
       [1220, 1230, 'neutral', 'Pack lunch and gear'], [1230, 1240, 'neutral', 'Quick shower'], [1240, 1320, 'rest', 'Personal time, wind-down']
     ];
-    var s = gym ? [
-      [360, 370, 'neutral', 'Wake up'],
-      [370, 400, 'neutral', 'Breakfast and coffee'],
-      [400, 430, 'neutral', 'Shower and get ready'],
-      [430, 610, 'work', 'Driving'],
-      [610, 620, 'neutral', 'Offline break'],
-      [620, 655, 'work', 'Driving'],
-      [655, 715, 'commute', 'Driving towards the gym'],
-      [715, 725, 'neutral', 'Park and change'],
-      [725, 775, 'health', 'Gym'],
-      [775, 790, 'neutral', 'Shower and change'],
-      [790, 815, 'money', 'Lunch'],
-      [815, 825, 'neutral', 'Leave the car park, spare 10 min'],
-      [825, 865, 'work', 'Driving'],
-      [865, 875, 'neutral', 'Snack break'],
-      [875, 935, 'commute', 'Homeward driving'],
-      [935, 945, 'neutral', 'Unpack'],
-      [945, 960, 'rest', 'Free time'],
-      dinner
-    ] : [
-      [360, 370, 'neutral', 'Wake up'],
-      [370, 450, 'health', 'Homebush Bay walk'],
-      [450, 480, 'neutral', 'Breakfast and coffee'],
-      [480, 510, 'neutral', 'Shower and get ready'],
-      [510, 680, 'work', 'Driving'],
-      [680, 690, 'neutral', 'Offline break'],
-      [690, 765, 'work', 'Driving'],
-      [765, 835, 'money', sat ? 'Midday stop: charge, lunch, shop and admin' : 'Midday stop: charge, lunch, reading'],
-      [835, 885, 'work', 'Driving'],
-      [885, 895, 'neutral', 'Snack break'],
-      [895, 955, 'commute', 'Homeward driving'],
-      [955, 960, 'neutral', 'Unpack'],
-      dinner
-    ];
-    var dr = DRIVE_DAY[gym ? 'gym' : 'walk'];
-    return { blocks: s.concat(evening), studyTarget: 190, middayReading: reading ? 30 : 0, gym: gym, driveTarget: dr.normal + dr.dest, normalMin: dr.normal, destMin: dr.dest };
+    var s = [], t;
+    function add(len, area, name) { s.push([t, t + len, area, name]); t += len; }
+    if (gym) {
+      var aftG = Math.max(0, 40 - cut), lmG = 35 - Math.max(0, cut - 40);
+      s = [[360, 370, 'neutral', 'Wake up'], [370, 400, 'neutral', 'Breakfast and coffee'], [400, 430, 'neutral', 'Shower and get ready'], [430, 610, 'work', 'Driving'], [610, 620, 'neutral', 'Offline break']];
+      t = 620; add(lmG, 'work', 'Driving'); add(60, 'commute', 'Driving towards the gym'); add(10, 'neutral', 'Park and change'); add(50, 'health', 'Gym');
+      add(15, 'neutral', 'Shower and change'); add(25, 'money', 'Lunch'); add(10, 'neutral', 'Leave the car park, spare 10 min');
+      if (aftG) add(aftG, 'work', 'Driving');
+      add(10, 'neutral', 'Snack break'); add(60, 'commute', 'Homeward driving'); add(10, 'neutral', 'Unpack');
+    } else {
+      var aftW = Math.max(0, 50 - cut), lmW = 75 - Math.max(0, cut - 50);
+      s = [[360, 370, 'neutral', 'Wake up'], [370, 450, 'health', 'Homebush Bay walk'], [450, 480, 'neutral', 'Breakfast and coffee'], [480, 510, 'neutral', 'Shower and get ready'], [510, 680, 'work', 'Driving'], [680, 690, 'neutral', 'Offline break']];
+      t = 690; add(lmW, 'work', 'Driving'); add(70, 'money', sat ? 'Midday stop: charge, lunch, shop and admin' : 'Midday stop: charge, lunch, reading');
+      if (aftW) add(aftW, 'work', 'Driving');
+      add(10, 'neutral', 'Snack break'); add(60, 'commute', 'Homeward driving'); add(5, 'neutral', 'Unpack');
+    }
+    if (t < 960) add(960 - t, 'rest', 'Free time');
+    s.push(dinner);
+    var dr = DRIVE_DAY[gym ? 'gym' : 'walk'], normal = dr.normal - cut;
+    var driving = s.filter(function (b) { return b[2] === 'work' || b[2] === 'commute'; }), home = s.filter(function (b) { return b[3] === 'Homeward driving'; })[0];
+    var parked = s.filter(function (b) { return b[3] === 'Park and change'; })[0], leave = s.filter(function (b) { return /^Leave the car park/.test(b[3]); })[0];
+    return { blocks: s.concat(evening), studyTarget: 190, middayReading: reading ? 30 : 0, gym: gym, driveTarget: normal + dr.dest, normalMin: normal, destMin: dr.dest, cut: cut,
+      driveStart: driving[0][0], homeBy: home[1], gymAt: parked ? parked[1] : null, parkedAt: parked ? parked[0] : null, leaveAt: leave ? leave[0] : null };
   }
+  function weekDriveMin(d) { var ws = weekStart(d), m = 0; for (var i = 0; i < 7; i++) m += schedule(addDays(ws, i)).driveTarget; return m; }
 
   /* ---------------- helpers ---------------- */
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -1094,7 +1086,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   var BLOCK_INFO = {
     'Driving': 'Normal rate', 'Homeward driving': 'Destination set to home, two-thirds rate', 'Driving towards the gym': 'Destination set to the gym, two-thirds rate', 'Offline break': 'App off: yoghurt and fruit',
     'Midday stop: charge, lunch, reading': 'Charge the car: lunch 25 min, study reading 30 min, rest 15 min', 'Midday stop: charge, lunch, shop and admin': 'Charge the car: lunch, the weekly Aldi shop, app entries, receipts, the tax set-aside and bills', 'Study': 'Focused study at home',
-    'Park and change': 'The 2-hour parking limit starts', 'Shower and change': 'At the gym', 'Lunch': 'Packed from last night\'s dinner', 'Leave the car park, spare 10 min': 'Out by 1:35, inside the 2-hour limit', 'Free time': 'Also the buffer if charging takes longer',
+    'Park and change': 'The 2-hour parking limit starts', 'Shower and change': 'At the gym', 'Lunch': 'Packed from last night\'s dinner', 'Leave the car park, spare 10 min': 'Inside the 2-hour parking limit', 'Free time': 'Rest before dinner; also the buffer if charging takes longer',
     'Wake up': 'Bathroom', 'Shower and get ready': 'After breakfast', 'Breakfast and coffee': 'Eating window opens', 'Quick shower': 'Before wind-down', 'Short break': 'Stretch, water', 'Snack break': 'Nuts and water, the last snack of the day', 'Unpack': 'Bags in, reset before dinner',
     'Pack lunch and gear': 'Lunch box, snacks and ice bricks, laptop, gear for tomorrow',
     'Personal time, wind-down': 'Screens down, bed at 10:00'
@@ -1151,7 +1143,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var tl = '', legend = { health: 'Exercise', work: 'Driving', money: 'Charge + meals', study: 'Study' };
     sch.blocks.forEach(function (b) { tl += '<div class="f-' + b[2] + '" style="flex:' + (b[1] - b[0]) + '"></div>'; });
     var timeline = '<section aria-label="Your day" style="display:flex;flex-direction:column;gap:8px"><div class="card-head"><h2 class="heading">Your day</h2><span class="caption">6:00 am – 10:00 pm</span></div>' +
-      '<div class="tl-wrap"><div class="tl" role="img" aria-label="' + (sch.gym ? 'Day timeline: driving from 7:10 am, the gym and lunch at midday, home by 3:35 pm, study in the evening' : 'Day timeline: bay walk from 6:10, driving 8:30 am to 3:55 pm with a midday charging stop, study in the evening') + '">' + tl + '</div>' +
+      '<div class="tl-wrap"><div class="tl" role="img" aria-label="' + (sch.gym ? 'Day timeline: driving from ' + clockAp(sch.driveStart) + ', the gym and lunch at midday, home by ' + clockAp(sch.homeBy) + ', study in the evening' : 'Day timeline: bay walk from 6:10, driving ' + clockAp(sch.driveStart) + ' to ' + clockAp(sch.homeBy) + ' with a midday charging stop, study in the evening') + '">' + tl + '</div>' +
       (nm >= DAY_START && nm <= DAY_END ? '<div class="tl-now" aria-hidden="true" style="left:' + (dayFrac * 100).toFixed(1) + '%"></div>' : '') + '</div>' +
       '<div class="tl-ends caption"><span>6:00</span><span>' + (nm >= DAY_START && nm <= DAY_END ? 'Now ' + clock(nm) : '') + '</span><span>10:00 pm</span></div>' +
       '<div class="legend-row caption">' + Object.keys(legend).map(function (k) { return '<span><span class="dot f-' + k + '"></span>' + legend[k] + '</span>'; }).join('') + '</div></section>';
@@ -1162,7 +1154,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     for (var i = 0; i < 7; i++) { var k = ymd(addDays(ws, i)); var dd = dayDoc(k); wStudy += Number(dd.studyMin) || 0; if (dd.exercise) wEx++; }
     var todayEarn = sum(shiftsOn(key), function (s) { return s.receipts; });
     var week = '<section class="card" aria-label="This week"><div class="card-head"><h2 class="heading">This week</h2><span class="caption">Day ' + dayIdx + ' of 7</span></div>' +
-      bar('work', wDrive / WEEK_DRIVE_MIN, 'Driving', hm(wDrive) + ' / ' + hm(WEEK_DRIVE_MIN)) +
+      bar('work', wDrive / weekDriveMin(d), 'Driving', hm(wDrive) + ' / ' + hm(weekDriveMin(d))) +
       bar('study', wStudy / WEEK_STUDY_MIN, 'Study', hm(wStudy) + ' / ' + hm(WEEK_STUDY_MIN)) +
       segBar('health', 7, wEx, 'Exercise') +
       bar('money', wEarn / weekTarget(d), 'Earnings', money(wEarn) + ' / ' + money(weekTarget(d))) + '</section>';
@@ -1299,7 +1291,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       (chRows ? '<div class="list">' + chRows + '</div>' : '') + '<button class="btn btn-secondary btn-small" data-act="charge">' + icon('bolt', 18) + 'Log a charge</button></section>';
 
     var stats = '<section class="card"><div class="card-head"><h3 class="heading">Hours and kilometres</h3><span class="caption">from Mon ' + ws.getDate() + ' ' + MONTHS[ws.getMonth()].slice(0, 3) + '</span></div>' +
-      bar('work', drive / WEEK_DRIVE_MIN, 'Hours driven', hm(drive) + ' / ' + hm(WEEK_DRIVE_MIN)) +
+      bar('work', drive / weekDriveMin(d), 'Hours driven', hm(drive) + ' / ' + hm(weekDriveMin(d))) +
       '<div class="kv">' + kvRow('Normal-rate hours', hm(normal)) + kvRow('Destination-trip hours', hm(home)) + kvRow('Kilometres on Uber', km ? km.toLocaleString('en-AU') : '–') + '</div></section>';
 
     var rows = list.filter(function (s) { return !s.stint || s.date !== key; }).map(function (s) {
@@ -1309,7 +1301,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     }).join('');
     var listCard = rows ? '<section class="card"><h3 class="heading">Earlier this week</h3><div class="list">' + rows + '</div></section>' : '';
 
-    return hero('work', 'Work', (schedule(d).gym ? 'Gym day: driving 7:10 am to 3:35 pm, gym at lunch.' : 'Walk day: driving 8:30 am to 3:55 pm.') + ' Target ' + money(dayTarget(d)) + ' a day.') + notice() + live + todayCard + liveCard(d, true) + profitCard + chargeCard + stats + listCard;
+    return hero('work', 'Work', (schedule(d).gym ? 'Gym day: driving ' + clockAp(schedule(d).driveStart) + ' to ' + clockAp(schedule(d).homeBy) + ', gym at lunch.' : 'Walk day: driving ' + clockAp(schedule(d).driveStart) + ' to ' + clockAp(schedule(d).homeBy) + '.') + ' Target ' + money(dayTarget(d)) + ' a day.') + notice() + live + todayCard + liveCard(d, true) + profitCard + chargeCard + stats + listCard;
   }
 
   function kindChips(cur, name) {
@@ -2009,14 +2001,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var rows = STEPS.map(function (s, i) {
       var t = c2(s.tax[0] + s.tax[1] + s.tax[2]);
       return '<div class="row"><div class="row-main"><span class="row-title">' + esc(s.name) + ' · ' + money(s.day) + ' a day, ' + money(s.day * 7) + ' a week' + (i === k ? ' · now' : '') + '</span>' +
-        '<span class="row-sub">' + esc(s.when) + '. Driving ' + s.hours + '. Set aside ' + money(t, true) + ' (GST ' + money(s.tax[0], true) + ', income tax ' + money(s.tax[1], true) + ', Medicare ' + money(s.tax[2], true) + '); left after costs and tax ' + money(s.cash + 557.51, true) + '; cash extra ' + money(s.cash, true) + '.</span></div>' +
+        '<span class="row-sub">' + esc(s.when) + '. Driving ' + s.hours + '. Set aside ' + money(t, true) + ' (GST ' + money(s.tax[0], true) + ', income tax ' + money(s.tax[1], true) + ', Medicare ' + money(s.tax[2], true) + '); left after costs and tax ' + money(s.cash + 557.51, true) + '; cash extra ' + money(s.cash, true) + '. ' + (i ? 'Shorter days: home ' + STEP_CUT[i] + ' min earlier. ' : '') + 'The timetable earns ' + money(s.tt[0], true) + ' a week at $40 an hour: set aside ' + money(c2(s.tt[1] + s.tt[2] + s.tt[3]), true) + ' (GST ' + money(s.tt[1], true) + ', income tax ' + money(s.tt[2], true) + ', Medicare ' + money(s.tt[3], true) + '), left ' + money(s.tt[4], true) + ', cash extra ' + money(s.tt[5], true) + '.</span></div>' +
         (mine ? '<button class="chip" data-act="step" data-v="' + i + '" aria-pressed="' + (i === k) + '">' + (i === k ? 'On it' : 'Use') + '</button>' : '<span></span>') + '<span></span></div>';
     }).join('');
     var stip = STIPEND.map(function (s) {
       return '<div class="row"><div class="row-main"><span class="row-title">Stipend + ' + s[0] + ' driving day' + (s[0] === 1 ? '' : 's') + ' at ' + money(215) + '</span><span class="row-sub">Stipend about ' + money(779) + ' a week, tax free. Driving ' + money(s[1]) + ' a week (' + s[5] + '), car and business costs ' + money(s[2], true) + ', GST set aside ' + money(s[3], true) + ', income tax ' + money(0) + ' (driving profit stays under the $18,200 tax-free threshold); spare ' + money(s[4], true) + ' a week.</span></div><span></span><span></span></div>';
     }).join('');
     return '<section class="card"><div class="card-head"><h3 class="heading">Daily target, step by step</h3><span class="caption">' + (mine ? 'now ' + money(dayTarget(d)) + ' a day' : money(220) + ' a day in 2027') + '</span></div>' +
-      '<p class="body" style="margin:0">' + (mine ? 'Lower the target only once a step\'s trigger has happened. Your choice is kept on this phone.' : 'The Splend year stays at ' + money(220) + ' a day. Steps can be chosen once the car is yours (from 20 December 2027).') + '</p>' +
+      '<p class="body" style="margin:0">' + (mine ? 'Lower the target only once a step\'s trigger has happened. Today and the timetable then finish the day earlier. Your choice is kept on this phone.' : 'The Splend year stays at ' + money(220) + ' a day. Steps can be chosen once the car is yours (from 20 December 2027).') + '</p>' +
       '<div class="list">' + rows + '</div><h4 class="eyebrow">Once a scholarship starts (July 2029 at the earliest as a PhD candidate)</h4><div class="list">' + stip + '</div>' +
       '<span class="caption">From the Five Year Plan: each $10 a day less costs about $28 a week in cash, because costs and the set-aside fall too. Check the stipend-phase tax with your accountant.</span></section>';
   }
@@ -2640,10 +2632,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var wk = w || workoutFor(nx) || 'A';
     var plan = WORKOUTS[wk].map(function (k) { var e = exDef(k), t = exTarget(k, key);
       return '<div class="row"><div class="row-main"><span class="row-title">' + esc(e.name) + (e.machineName && e.machineName !== e.name && e.m !== 'dumbbells' && e.m !== 'mat' ? ' · ' + esc(e.machineName) : '') + '</span><span class="row-sub">' + esc(t.text) + (t.note ? ' · ' + esc(t.note) : '') + '</span></div><span class="fig-sm' + (t.plateau ? ' l-money' : '') + '">' + (t.kg ? t.kg + ' kg' : '') + '</span><span></span></div>'; }).join('');
-    return '<section class="card a-health has-illo">' + illo('gym', 'corner') + '<span class="eyebrow l-health">' + (w ? 'Gym today · 12:05, Virgin Active' : 'Next gym: ' + DAYS[nx.getDay()] + ' 12:05 · Mon, Wed, Fri, A and B alternate') + '</span>' +
+    return '<section class="card a-health has-illo">' + illo('gym', 'corner') + '<span class="eyebrow l-health">' + (w ? 'Gym today · ' + clock(schedule(d).gymAt) + ', Virgin Active' : 'Next gym: ' + DAYS[nx.getDay()] + ' ' + clock(schedule(nx).gymAt) + ' · Mon, Wed, Fri, A and B alternate') + '</span>' +
       '<span class="title">Workout ' + wk + (done ? ' · done' : '') + '</span>' +
       (done ? '<span class="body" style="color:var(--ink)">' + done.exercises + ' exercises, ' + done.sets + ' sets' + (done.cardio ? ', ' + Math.round(done.cardio) + ' min elliptical' : '') + '.</span>' :
-        '<span class="body" style="color:var(--ink)">50 min in the gym: cardio warm-up 8 min · machines about 37 min, 75 s rest between sets · stretch 5 min. Parked by 12:05 and out of the car park by 1:35, inside the 2-hour limit.</span>') +
+        '<span class="body" style="color:var(--ink)">50 min in the gym: cardio warm-up 8 min · machines about 37 min, 75 s rest between sets · stretch 5 min. Parked by ' + clock(schedule(w ? d : nx).gymAt) + ' and out of the car park by ' + clock(schedule(w ? d : nx).leaveAt) + ', inside the 2-hour limit.</span>') +
       '<div class="list">' + plan + '</div>' +
       '<button class="btn btn-primary btn-small" data-act="gym-log" data-v="' + wk + '">' + icon('dumbbell', 18) + (done ? 'Edit today\'s workout' : 'Log workout ' + wk) + '</button>' +
       '<div class="btn-row"><button class="btn btn-secondary btn-small" data-act="gym-log" data-v="' + (wk === 'A' ? 'B' : 'A') + '">Log workout ' + (wk === 'A' ? 'B' : 'A') + ' instead</button><button class="btn btn-secondary btn-small" data-act="machines">Machines</button></div></section>';
