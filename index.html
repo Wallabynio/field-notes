@@ -360,7 +360,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.11.1';
+  var APP_VERSION = '1.11.2';
   // Five Year Plan (v32): the routine starts Monday 28 December 2026 and the plan runs to Sunday 26 December 2031.
   var PLAN_START = '2026-12-28', PLAN_END = '2031-12-26';
   // Two kinds of day. Walk days (Tue, Thu, Sat, Sun): 4 h 55 normal rate + 1 h home trip. Gym days (Mon, Wed, Fri): 4 h 15 normal rate + 2 h destination trips (to the gym, then home).
@@ -2468,9 +2468,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   }
   function liveCard(d, compact) {
     var w = liveWeek(d), toBe = w.breakEven - w.earn, toT = weekTarget(d) - w.earn;
+    var drvLeft = 0; if (!w.over) for (var di2 = 0; di2 < 7; di2++) { var dd2 = addDays(w.ws, di2); if (ymd(dd2) >= ymd(d) && dayTarget(dd2) > 0) drvLeft++; } // Saturday and study days don't count
     var head = '<section class="card a-money"><div class="card-head"><span class="eyebrow l-money">This week, live · Mon ' + w.ws.getDate() + ' ' + MONTHS[w.ws.getMonth()].slice(0, 3) + '</span><span class="caption">' + (w.over ? 'final' : w.daysLeft + ' day' + (w.daysLeft === 1 ? '' : 's') + ' to go') + '</span></div>' +
       '<span class="fig-lg">' + money(w.earn, true) + ' <span class="caption">earned</span></span>' + markBar(w.earn, w.breakEven, weekTarget(d)) +
-      '<span class="body" style="color:var(--ink)">' + (toBe > 0 ? money(toBe, true) + ' more to break even (' + money(w.breakEven, true) + ' this week' + (w.daysLeft ? ', ' + money(toBe / w.daysLeft, true) + ' a day' : '') + ').' : 'Break-even reached (' + money(w.breakEven, true) + ').') +
+      '<span class="body" style="color:var(--ink)">' + (toBe > 0 ? money(toBe, true) + ' more to break even (' + money(w.breakEven, true) + ' this week' + (drvLeft ? ', ' + money(toBe / drvLeft, true) + ' a driving day' : '') + ').' : 'Break-even reached (' + money(w.breakEven, true) + ').') +
       ' ' + (toT > 0 ? money(toT, true) + ' to the ' + money(weekTarget(d)) + ' target.' : 'Target reached.') + '</span>' +
       '<span class="caption">Cash left after everything this week: <b style="color:var(--' + (w.cashExtra >= 0 ? 'ink' : 'money-label') + ')">' + money(w.cashExtra, true) + '</b> (plan ' + money(cashExtraPlan(d), true) + '). ' + (w.planKeep > w.earn ? 'Earn ' + money(w.planKeep, true) + ' to keep the plan\'s amount.' : '') + '</span>';
     if (compact) return head + '</section>';
