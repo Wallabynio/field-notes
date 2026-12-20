@@ -360,16 +360,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.10.2';
+  var APP_VERSION = '1.11.0';
   // Five Year Plan (v32): the routine starts Monday 28 December 2026 and the plan runs to Sunday 26 December 2031.
   var PLAN_START = '2026-12-28', PLAN_END = '2031-12-26';
   // Two kinds of day. Walk days (Tue, Thu, Sat, Sun): 4 h 55 normal rate + 1 h home trip. Gym days (Mon, Wed, Fri): 4 h 15 normal rate + 2 h destination trips (to the gym, then home).
-  var DRIVE_DAY = { walk: { normal: 295, dest: 60 }, gym: { normal: 255, dest: 120 } };
-  var EQ_HOURS = (295 + 60 * 2 / 3) / 60;      // 5 h 35 normal-rate equivalent, the same on both kinds of day
-  var WEEK_DRIVE_MIN = 2545;                    // 42 h 25 min online (4 walk days × 5 h 55 + 3 gym days × 6 h 15)
-  var WEEK_STUDY_MIN = 1330;                    // 22 h 10 min (3 h 10 a day)
-  var DAY_TARGET = 220;                         // receipts after platform fees
-  var WEEK_TARGET = DAY_TARGET * 7;              // $1,540 in 2027; dayTarget(d) and weekTarget(d) follow the own car and the step you are on
+  // Five Year Plan v40: drive Sunday to Friday, Saturday off. Walk driving days (Tue, Thu, Sun): 6 h normal + 1 h home = 7 h online.
+  // Gym days (Mon, Wed, Fri): 6 h normal + 1 h towards the gym + 1 h home = 8 h online.
+  var DRIVE_DAY = { walk: { normal: 360, dest: 60 }, gym: { normal: 360, dest: 120 } };
+  var WEEK_EQ_HOURS = 42;                       // normal-rate equivalent a week (destination trips count at two-thirds)
+  var WEEK_DRIVE_MIN = 2700;                    // 45 h online (3 × 7 h + 3 × 8 h)
+  var WEEK_STUDY_MIN = 1215;                    // about 20 h 15 min (2 h 30 on walk days, 2 h on gym days, about 6 h 45 on Saturday)
+  var DAY_TARGET = 220;                         // tax-model anchor only: the income-tax line below is set at $1,540 a week and is linear around it
+  var WEEK_TARGET = DAY_TARGET * 7;              // the real targets come from dayTarget(d) and weekTarget(d): $260 a day over six days in 2027, then the steps
   var TAX_WEEKLY = 171.56;                       // at target: GST 85.30 + income tax 69.20 + Medicare 17.06
   var TAX_DAILY = TAX_WEEKLY / 7;
   var TAX_MARGINAL = 1 / 11 + 0.30 / 1.1 + 0.02 / 1.1; // 38.2% of each dollar above (or below) target
@@ -398,10 +400,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   // Driving less, step by step. Each step is taken only once its trigger has happened, so you choose it (Money → Daily target).
   // tax = [GST, income tax, Medicare] set aside a week; cash = cash extra a week with personal costs of $557.51; be = break-even a day on the same hours.
   var STEPS = [
-    { day: 220, name: 'Full time, own car', when: 'From the handover on 20 December 2027 until the real insurance and green slip costs are known', hours: '42 h 25 min', tt: [1563.33, 95.64, 95.56, 18.81, 680.98, 123.47], tax: [93.52, 89.20, 18.39], cash: 109.04, be: 194.80 },
-    { day: 200, name: 'Step 1', when: 'Car handed over and the real insurance and green slip costs known (January 2028)', hours: '38 h 55 min (3 h 30 less)', tt: [1423.33, 84.81, 63.05, 16.65, 612.45, 54.94], tax: [83.22, 58.28, 16.33], cash: 45.71, be: 189.44 },
-    { day: 195, name: 'Step 2', when: 'Six months of real 2028 car costs at or under the estimate, or the transfer into the PhD approved (second half of 2028)', hours: '37 h 45 min (4 h 40 less)', tt: [1376.67, 81.64, 53.56, 16.02, 593.92, 36.41], tax: [80.85, 51.15, 15.86], cash: 31.81, be: 187.65 },
-    { day: 185, name: 'Floor', when: 'Never plan below this while there is no stipend (break-even is about $184 a day)', hours: '36 h (6 h 25 less)', tt: [1306.67, 76.90, 39.33, 15.07, 566.11, 8.60], tax: [76.11, 36.90, 14.91], cash: 4.01, be: 184.07 }
+    { day: 260, week: 1560, name: 'Full time, own car', when: 'From the handover on 20 December 2027 until the real insurance and green slip costs are known', hours: '45 h', tt: [1680, 106.25, 127.38, 20.94, 753.09, 195.58], tax: [95.34, 94.65, 18.75], cash: 121.41, be: 227.27 },
+    { day: 233.33, week: 1400, name: 'Step 1', when: 'Car handed over and the real insurance and green slip costs known (January 2028)', hours: '41 h (4 h less)', tt: [1520, 91.37, 82.70, 17.96, 650.91, 93.40], tax: [83.22, 58.28, 16.33], cash: 45.71, be: 221.01 },
+    { day: 227.5, week: 1365, name: 'Step 2', when: 'Six months of real 2028 car costs at or under the estimate, or the transfer into the PhD approved (second half of 2028)', hours: '40 h (5 h less)', tt: [1480, 88.65, 74.57, 17.42, 635.02, 77.51], tax: [80.85, 51.15, 15.86], cash: 31.81, be: 218.93 },
+    { day: 215.83, week: 1295, name: 'Floor', when: 'Never plan below this while there is no stipend (break-even is about $1,285 a week, about $214 a day over six days)', hours: '38 h 30 min (6 h 30 less)', tt: [1420, 84.58, 62.37, 16.60, 611.19, 53.68], tax: [76.11, 36.90, 14.91], cash: 4.01, be: 214.75 }
   ];
   // Stipend phase (scholarship, 2026 rate $40,500 a year tax free, about $779 a week): driving days at $215. Shown for planning only.
   var STIPEND = [[1, 215, 262.07, 1.90, 157.52, 'about 6 h'], [2, 430, 330.45, 16.47, 289.57, 'about 12 h'], [3, 645, 398.83, 31.04, 421.62, 'about 18 h']];
@@ -411,13 +413,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     d = d || now();
     if (!ownCar(d)) {
       var both = bothGyms(d);
-      return { car: false, step: 0, day: 220, tax: [85.30, 69.20, 17.06], cash: both ? 24.43 : 44.96, be: both ? 214.36 : 209.61,
+      return { car: false, step: 0, day: 260, week: 1560, tax: [87.12, 74.66, 17.42], cash: both ? 36.79 : 57.32, be: both ? 250.09 : 244.55,
         biz: [['Splend', 449.01], ['Charging ($35 × 7)', 245], ['Car cleaning', 35], ['Vodafone ($160.17/month)', 36.96]] };
     }
     if (stipendOn(d)) return stipendPhase(d);
-    var k = stepNo(), st = STEPS[k], w = st.day * 7, f = k ? w / 1505 : 1;
+    var k = stepNo(), st = STEPS[k], w = st.week, f = k ? w / 1505 : 1;
     var biz = carBiz(k ? w : 1505, f, 'Charging' + (k ? '' : ' ($35 × 7)'));
-    return { car: true, step: k, name: st.name, day: st.day, tax: st.tax, cash: st.cash, be: st.be, f: f, charge: biz[0][1], biz: biz };
+    return { car: true, step: k, name: st.name, day: st.day, week: st.week, tax: st.tax, cash: st.cash, be: st.be, f: f, charge: biz[0][1], biz: biz };
   }
   // Costs that rise and fall with driving (rideshare insurance, the green slip's distance charge, tyres, servicing, small parts, charging) scale with the hours.
   // Each line rounded to the cent; any rounding difference goes on charging so the lines add up to the plan's total.
@@ -431,7 +433,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   }
   function cashExtraPlan(d) { return phase(d).cash; }
   function dayBreakeven(d) { return phase(d).be; }
-  function dayTarget(d) { var p = phase(d); return p.stipend ? (drivingDay(d) ? 215 : 0) : p.day; }
+  function dayTarget(d) { var p = phase(d); return p.stipend ? (drivingDay(d) ? 215 : 0) : d.getDay() === 6 ? 0 : p.day; } // Saturday is a day off
   function weekTarget(d) { var p = phase(d); return p.week || p.day * 7; }
   function taxPlan(d) { var t = phase(d).tax; return c2(t[0] + t[1] + t[2]); }
   function chargeDayPlan(d) { var p = phase(d); return p.car && p.step ? p.charge / 7 : 35; }
@@ -460,9 +462,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     [['100 g', 'tomato (1 medium), halved'], ['3 mL', 'olive oil']],
     ['Heat the oil in a non-stick pan over medium heat.', 'Put the tomato halves in cut side down, 2 min.', 'Crack the eggs into the pan beside them. Cover with a lid and cook 3 min until the whites are set.']);
   var OATS = { name: 'Overnight oats with yoghurt and berries', desc: 'Oats, light milk, Greek yoghurt, chia, berries, soaked overnight', kcal: 366, protein: 22, time: '5 min the night before', photo: 'oats',
-    serves: 'Breakfast on Tuesday, Thursday and Saturday. Make it at 8:20 pm the night before, while packing',
+    serves: 'Breakfast on Tuesday, Thursday and Saturday. Make it at 8:10 pm the night before, while packing',
     ingredients: [['40 g', 'rolled oats'], ['150 mL', 'light milk'], ['100 g', 'plain Greek yoghurt'], ['5 g', 'chia seeds'], ['100 g', 'frozen mixed berries']],
-    steps: ['At 8:20 pm the night before: mix the oats, chia, milk and yoghurt in a lidded container.', 'Put the frozen berries on top, close the lid and refrigerate overnight.', 'Eat cold at 7:30 am, after the walk. Stir first.'] };
+    steps: ['At 8:10 pm the night before: mix the oats, chia, milk and yoghurt in a lidded container.', 'Put the frozen berries on top, close the lid and refrigerate overnight.', 'Eat cold at 7:30 am, after the walk. Stir first.'] };
   // Four batch-cooked dinners (Sun, Tue, Wed, Fri). Dinner and the next day's lunch are always the same meal; Mon, Thu and Sat are reheat nights.
   var CHICKEN = { name: 'Lemon-oregano chicken tray bake', desc: 'Chicken thigh, chickpeas, roast vegetables, tzatziki', kcal: 603, protein: 65, time: '45 min', photo: 'chicken', portions: 4,
       serves: 'Makes 4 portions: Sunday dinner, Monday lunch and dinner, Tuesday lunch',
@@ -640,47 +642,50 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     return { name: 'Spring', rate: 40 };
   }
 
-  // Five Year Plan v32 timetables. Walk days: Tue, Thu, Sat, Sun. Gym days (Virgin Active at lunch): Mon, Wed, Fri.
-  // Every day: wake 6:00, dinner 4:00–5:00, study 3 h 10 (30 min of it is reading at the midday stop on Tue, Thu and Sun), bed at 10:00.
-  // Shorter days (Five Year Plan v33): on a lower daily target the day finishes earlier. Normal-rate driving is cut 30 min ($200), 40 min ($195) or
-  // 55 min ($185 floor) a day: first from the afternoon drive, then from the late-morning drive. The freed time is free time before dinner.
-  var STEP_CUT = [0, 30, 40, 55];
+  // Five Year Plan v40 timetables: drive Sunday to Friday, Saturday off. Each driving day is two 3-hour blocks at the normal rate
+  // and the 1-hour drive home at the destination rate; gym days (Mon, Wed, Fri) add a 1-hour destination trip to the gym after the first block.
+  // Dinner 5:00–6:00 (the eating window closes at 6:00), study 6:00–8:10, bed at 10:00. Saturday: walk, shop and admin, then about 6 h 45 of study on a timer.
+  // Shorter days: on a lower target the second part of the second block is cut by 40 min (step 1), 50 min (step 2) or 1 h 05 (floor); the freed time is free time before dinner.
+  var STEP_CUT = [0, 40, 50, 65];
   function schedule(d) {
     var dow = d.getDay(), gymDay = GYM_DAYS.indexOf(dow) >= 0, sat = dow === 6;
     if (stipendOn(d) && !drivingDay(d)) return studyDay(d, gymDay);
-    var backup = !gymDay && backupOn(d), gym = gymDay || backup, reading = !gym && !sat;
-    var ph = phase(d), cut = ph.car ? STEP_CUT[ph.step] : 0;
-    var dinner = [960, 1020, 'money', dow === 1 || dow === 4 || dow === 6 ? 'Reheat and eat dinner' : 'Cook and eat dinner'];
-    var evening = reading ? [
-      [1020, 1110, 'study', 'Study'], [1110, 1120, 'neutral', 'Short break'], [1120, 1190, 'study', 'Study'],
-      [1190, 1200, 'neutral', 'Pack lunch and gear'], [1200, 1210, 'neutral', 'Quick shower'], [1210, 1320, 'rest', 'Personal time, wind-down']
-    ] : [
-      [1020, 1110, 'study', 'Study'], [1110, 1120, 'neutral', 'Short break'], [1120, 1220, 'study', 'Study'],
-      [1220, 1230, 'neutral', 'Pack lunch and gear'], [1230, 1240, 'neutral', 'Quick shower'], [1240, 1320, 'rest', 'Personal time, wind-down']
-    ];
-    var s = [], t;
-    function add(len, area, name) { s.push([t, t + len, area, name]); t += len; }
+    var backup = !gymDay && backupOn(d);
+    if (sat && !stipendOn(d)) return saturdayOff(d, backup);
+    var gym = gymDay || backup, ph = phase(d), cut = ph.car ? STEP_CUT[ph.step] || 0 : 0;
+    var s, t;
+    function add(len, area, name) { if (len > 0) s.push([t, t + len, area, name]); t += len; }
     if (gym) {
-      var aftG = Math.max(0, 40 - cut), lmG = 35 - Math.max(0, cut - 40);
-      s = [[360, 370, 'neutral', 'Wake up'], [370, 400, 'neutral', 'Breakfast and coffee'], [400, 430, 'neutral', 'Shower and get ready'], [430, 610, 'work', 'Driving'], [610, 620, 'neutral', 'Offline break']];
-      t = 620; add(lmG, 'work', 'Driving'); add(60, 'commute', 'Driving towards the gym'); add(10, 'neutral', 'Park and change'); add(50, 'health', backup ? 'Gym: low-impact cardio' : 'Gym');
-      add(15, 'neutral', 'Shower and change'); add(25, 'money', 'Lunch'); add(10, 'neutral', 'Leave the car park, spare 10 min');
-      if (aftG) add(aftG, 'work', 'Driving');
-      add(10, 'neutral', 'Snack break'); add(60, 'commute', 'Homeward driving'); add(10, 'neutral', 'Unpack');
+      s = [[360, 370, 'neutral', 'Wake up'], [370, 390, 'neutral', 'Breakfast and coffee'], [390, 410, 'neutral', 'Shower and get ready'], [410, 500, 'work', 'Driving'], [500, 510, 'neutral', 'Offline break'], [510, 600, 'work', 'Driving']];
+      t = 600; add(60, 'commute', 'Driving towards the gym'); add(10, 'neutral', 'Park and change'); add(50, 'health', backup ? 'Gym: low-impact cardio' : 'Gym');
+      add(15, 'neutral', 'Shower and change'); add(25, 'money', 'Lunch');
     } else {
-      var aftW = Math.max(0, 50 - cut), lmW = 75 - Math.max(0, cut - 50);
-      s = [[360, 370, 'neutral', 'Wake up'], [370, 450, 'health', 'Homebush Bay walk'], [450, 480, 'neutral', 'Breakfast and coffee'], [480, 510, 'neutral', 'Shower and get ready'], [510, 680, 'work', 'Driving'], [680, 690, 'neutral', 'Offline break']];
-      t = 690; add(lmW, 'work', 'Driving'); add(70, 'money', sat ? 'Midday stop: charge, lunch, shop and admin' : 'Midday stop: charge, lunch, reading');
-      if (aftW) add(aftW, 'work', 'Driving');
-      add(10, 'neutral', 'Snack break'); add(60, 'commute', 'Homeward driving'); add(5, 'neutral', 'Unpack');
+      s = [[360, 370, 'neutral', 'Wake up'], [370, 450, 'health', 'Homebush Bay walk'], [450, 480, 'neutral', 'Breakfast and coffee'], [480, 500, 'neutral', 'Shower and get ready'], [500, 590, 'work', 'Driving'], [590, 600, 'neutral', 'Offline break'], [600, 690, 'work', 'Driving']];
+      t = 690; add(70, 'money', 'Midday stop: charge, lunch, reading');
     }
-    if (t < 960) add(960 - t, 'rest', backup && sat ? 'Weekly shop and admin' : 'Free time');
+    add(90, 'work', 'Driving'); add(10, 'neutral', 'Snack break'); add(90 - cut, 'work', 'Driving');
+    add(60, 'commute', 'Homeward driving'); add(10, 'neutral', 'Unpack');
+    if (t < 1020) add(1020 - t, 'rest', 'Free time');
+    var dinner = [1020, 1080, 'money', dow === 1 || dow === 4 || dow === 6 ? 'Reheat and eat dinner' : 'Cook and eat dinner'];
+    // On a backup day the 30 minutes of midday reading moves to the evening, so evening study ends at 8:40.
+    var evening = backup ? [[1080, 1140, 'study', 'Study'], [1140, 1150, 'neutral', 'Short break'], [1150, 1240, 'study', 'Study'], [1240, 1250, 'neutral', 'Pack lunch and gear'], [1250, 1260, 'neutral', 'Quick shower'], [1260, 1320, 'rest', 'Personal time, wind-down']] :
+      [[1080, 1140, 'study', 'Study'], [1140, 1150, 'neutral', 'Short break'], [1150, 1210, 'study', 'Study'], [1210, 1220, 'neutral', 'Pack lunch and gear'], [1220, 1230, 'neutral', 'Quick shower'], [1230, 1320, 'rest', 'Personal time, wind-down']];
     s.push(dinner);
     var dr = DRIVE_DAY[gym ? 'gym' : 'walk'], normal = dr.normal - cut;
     var driving = s.filter(function (b) { return b[2] === 'work' || b[2] === 'commute'; }), home = s.filter(function (b) { return b[3] === 'Homeward driving'; })[0];
-    var parked = s.filter(function (b) { return b[3] === 'Park and change'; })[0], leave = s.filter(function (b) { return /^Leave the car park/.test(b[3]); })[0];
-    return { blocks: s.concat(evening), studyTarget: 190, middayReading: reading ? 30 : 0, gym: gym, backup: backup, study: false, driveTarget: normal + dr.dest, normalMin: normal, destMin: dr.dest, cut: cut,
-      driveStart: driving[0][0], homeBy: home[1], gymAt: parked ? parked[1] : null, parkedAt: parked ? parked[0] : null, leaveAt: leave ? leave[0] : null };
+    var parked = s.filter(function (b) { return b[3] === 'Park and change'; })[0], lunch = s.filter(function (b) { return b[3] === 'Lunch'; })[0];
+    return { blocks: s.concat(evening), studyTarget: gym ? (backup ? 150 : 120) : 150, middayReading: gym ? 0 : 30, gym: gym, backup: backup, study: false, off: false,
+      driveTarget: normal + dr.dest, normalMin: normal, destMin: dr.dest, cut: cut,
+      driveStart: driving[0][0], homeBy: home[1], gymAt: parked ? parked[1] : null, parkedAt: parked ? parked[0] : null, leaveAt: lunch && parked ? lunch[1] : null };
+  }
+  // Saturday: no driving. Walk (or cardio at the gym any time on a backup day), the Aldi shop and admin, then the study timer.
+  var SAT_STUDY_MIN = 405; // about 6 h 45 min on the timer, spread between 10:00 am and 8:40 pm
+  function saturdayOff(d, backup) {
+    var s = [[360, 370, 'neutral', 'Wake up'], [370, 450, backup ? 'rest' : 'health', backup ? 'Slow start (cardio at the gym any time today)' : 'Homebush Bay walk'], [450, 480, 'neutral', 'Breakfast and coffee'], [480, 510, 'neutral', 'Shower and get ready'],
+      [510, 600, 'money', 'Weekly Aldi shop and admin'], [600, 720, 'study', 'Study on the timer'], [720, 750, 'money', 'Lunch'], [750, 1020, 'study', 'Study on the timer, or free time'],
+      [1020, 1080, 'money', 'Reheat and eat dinner'], [1080, 1240, 'study', 'Rest of the study on the timer, then free'], [1240, 1260, 'neutral', 'Pack for Sunday, quick shower'], [1260, 1320, 'rest', 'Personal time, wind-down']];
+    return { blocks: s, studyTarget: SAT_STUDY_MIN, middayReading: 0, gym: false, backup: backup, study: false, off: true, driveTarget: 0, normalMin: 0, destMin: 0, cut: 0,
+      driveStart: null, homeBy: null, gymAt: null, parkedAt: null, leaveAt: null };
   }
   function weekDriveMin(d) { var ws = weekStart(d), m = 0; for (var i = 0; i < 7; i++) m += schedule(addDays(ws, i)).driveTarget; return m; }
 
@@ -1123,8 +1128,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
 
   var BLOCK_INFO = {
     'Driving': 'Normal rate', 'Homeward driving': 'Destination set to home, two-thirds rate', 'Driving towards the gym': 'Destination set to the gym, two-thirds rate', 'Offline break': 'App off: yoghurt and fruit',
-    'Midday stop: charge, lunch, reading': 'Charge the car: lunch 25 min, study reading 30 min, rest 15 min', 'Midday stop: charge, lunch, shop and admin': 'Charge the car: lunch, the weekly Aldi shop, app entries, receipts, the tax set-aside and bills', 'Study': 'Focused study at home',
-    'Park and change': 'The 2-hour parking limit starts', 'Shower and change': 'At the gym', 'Lunch': 'Packed from last night\'s dinner', 'Leave the car park, spare 10 min': 'Inside the 2-hour parking limit', 'Free time': 'Rest before dinner; also the buffer if charging takes longer',
+    'Midday stop: charge, lunch, reading': 'Charge the car: lunch 25 min, study reading 30 min, rest 15 min', 'Weekly Aldi shop and admin': 'The weekly Aldi shop, app entries, receipts, the tax set-aside transfer and bills', 'Study': 'Focused study at home', 'Study on the timer': 'Wherever you like: a café, by the bay or at home', 'Study on the timer, or free time': 'About 6 h 45 min of study in all today; the rest is free', 'Rest of the study on the timer, then free': 'Finish the timer, then free time', 'Pack for Sunday, quick shower': 'Lunch, snacks and gear for Sunday\'s driving',
+    'Park and change': 'The 2-hour parking limit starts', 'Shower and change': 'At the gym', 'Lunch': 'Packed from last night\'s dinner', 'Leave the car park, spare 10 min': 'Inside the 2-hour parking limit', 'Free time': 'Rest before dinner at 5:00, from the shorter day',
     'Wake up': 'Bathroom', 'Shower and get ready': 'After breakfast', 'Breakfast and coffee': 'Eating window opens', 'Quick shower': 'Before wind-down', 'Short break': 'Stretch, water', 'Snack break': 'Nuts and water, the last snack of the day', 'Unpack': 'Bags in, reset before dinner',
     'Pack lunch and gear': 'Lunch box, snacks and ice bricks, laptop, gear for tomorrow',
     'Personal time, wind-down': 'Screens down, bed at 10:00'
@@ -1136,7 +1141,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     return '<div class="agenda" role="list">' + blocks.map(function (b) {
       var past = isToday && nm >= b[1], cur = isToday && nm >= b[0] && nm < b[1];
       var dn = mealsFor(d).dinner;
-      var info = b[3] === 'Cook and eat dinner' ? 'Cook ' + dn.portions + ' portions, last bite by 5:00 pm: ' + dn.name : b[3] === 'Reheat and eat dinner' ? 'Last bite by 5:00 pm: ' + dn.name + '. About 25 min free' :
+      var info = b[3] === 'Cook and eat dinner' ? 'Cook ' + dn.portions + ' portions, last bite by 6:00 pm: ' + dn.name : b[3] === 'Reheat and eat dinner' ? 'Last bite by 6:00 pm: ' + dn.name + '. About 25 min free' :
         /^Midday stop/.test(b[3]) ? (BLOCK_INFO[b[3]] || '') + '. Lunch: ' + mealsFor(d).lunch.name : b[3] === 'Lunch' ? 'Lunch: ' + mealsFor(d).lunch.name :
         b[2] === 'health' ? (sch.backup ? 'Backup for the bay walk: 50 min elliptical or treadmill, flat or a gentle incline' : sch.gym ? 'Workout ' + workoutFor(d) + ', 50 min: warm-up 8, machines about 37, stretch 5' : 'Door to door, about 6.5 km at ' + walkPace(d).txt + '. Rain, heat or sore knees: switch to the backup on Today') :
         b[3] === 'Breakfast and coffee' ? 'Eating window opens at ' + clockAp(b[0]) : b[3] === 'Sleep' ? 'Up at 6:00 am' : (BLOCK_INFO[b[3]] || '');
@@ -1260,14 +1265,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var nm = nowMin(d), tom = nm >= 1200, day = tom ? addDays(d, 1) : d, k = ymd(day), on = backupOn(day);
     if (!walkDayOf(day) || (!on && !tom && nm >= 450)) return '';
     return '<section class="card a-health"><span class="eyebrow l-health">' + (tom ? 'Tomorrow' : 'Today') + ' · walk day</span><span class="title">' + (on ? 'Backup day: 50 min cardio at the gym' : 'Rain, heat or sore knees?') + '</span>' +
-      '<span class="body" style="color:var(--ink)">' + (on ? 'The day follows the gym-day timetable: breakfast at 6:10, driving from 7:10, the gym at lunch. The midday reading moves to the evening' + (day.getDay() === 6 ? ', and the shop and admin move to after you get home' : '') + '. Earnings stay the same.' :
-        'Switch to 50 minutes on the elliptical or treadmill at Virgin Active, on the gym-day timetable. Earnings stay the same.') + '</span>' +
+      '<span class="body" style="color:var(--ink)">' + (day.getDay() === 6 ? (on ? 'No driving today, so do the 50 minutes of cardio at Virgin Active any time that suits you.' : 'Switch the walk to 50 minutes on the elliptical or treadmill at Virgin Active, any time today.') : on ? 'The day follows the gym-day timetable: breakfast at 6:10, driving from 6:50, the gym at 11:10. The midday reading moves to the evening, so study ends at 8:40. The base doesn\'t change.' :
+        'Switch to 50 minutes on the elliptical or treadmill at Virgin Active, on the gym-day timetable. The base doesn\'t change.') + '</span>' +
       '<div class="btn-row"><button class="btn ' + (on ? 'btn-secondary' : 'btn-primary') + ' btn-small" data-act="backup" data-v="' + k + '" data-on="' + (on ? '' : '1') + '">' + (on ? 'Back to the bay walk' : 'Switch to the backup') + '</button></div></section>';
   }
   function backupGymCard(d) {
     var done = gymSummary(ymd(d));
-    return '<section class="card a-health has-illo">' + illo('gym', 'corner') + '<span class="eyebrow l-health">Backup for the bay walk · ' + clock(schedule(d).gymAt) + ', Virgin Active</span>' +
-      '<span class="title">Low-impact cardio, 50 min' + (done ? ' · done' : '') + '</span><span class="body" style="color:var(--ink)">Elliptical, or treadmill walking flat or on a gentle incline. Parked by ' + clock(schedule(d).gymAt) + ' and out of the car park by ' + clock(schedule(d).leaveAt) + '.</span>' +
+    return '<section class="card a-health has-illo">' + illo('gym', 'corner') + '<span class="eyebrow l-health">Backup for the bay walk · ' + (schedule(d).gymAt ? clock(schedule(d).gymAt) : 'any time today') + ', Virgin Active</span>' +
+      '<span class="title">Low-impact cardio, 50 min' + (done ? ' · done' : '') + '</span><span class="body" style="color:var(--ink)">Elliptical, or treadmill walking flat or on a gentle incline.' + (schedule(d).gymAt ? ' Parked by ' + clock(schedule(d).parkedAt) + ' and out of the car park by ' + clock(schedule(d).leaveAt) + '.' : '') + '</span>' +
       '<button class="btn btn-primary btn-small" data-act="gym-log" data-v="C">' + icon('dumbbell', 18) + (done ? 'Edit today\'s session' : 'Log the session') + '</button>' +
       '<button class="btn btn-secondary btn-small" data-act="backup" data-v="' + ymd(d) + '" data-on="">Back to the bay walk</button></section>';
   }
@@ -1319,9 +1324,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     ['bills', 'after', 'Bills updated in the app', 'End the Splend bill; add insurance, green slip and registration (Money → Bills).']
   ];
   function carState() { var c = prefObj('fn-car', {}); return { t: c.t || {}, q: c.q || [] }; }
-  function quoteEffect(yr) { // at $220 a day from 2028, 80% business use: a dearer policy means more GST credit and less income tax
-    var dw = (yr - 8000) / 52, gst = c2(93.52 - dw * 0.8 / 11), dp = -dw * 0.8 * 10 / 11, it = c2(Math.max(0, 89.20 + 0.30 * dp)), mc = c2(Math.max(0, 18.39 + 0.02 * dp)), set = c2(gst + it + mc);
-    return { dw: dw, gst: gst, it: it, mc: mc, set: set, net: c2(666.55 - dw + (201.11 - set)), cash: c2(109.04 - dw + (201.11 - set)) };
+  function quoteEffect(yr) { // at the $1,560 base week from 2028, 80% business use: a dearer policy means more GST credit and less income tax
+    var dw = (yr - 8000) / 52, gst = c2(95.34 - dw * 0.8 / 11), dp = -dw * 0.8 * 10 / 11, it = c2(Math.max(0, 94.65 + 0.30 * dp)), mc = c2(Math.max(0, 18.75 + 0.02 * dp)), set = c2(gst + it + mc);
+    return { dw: dw, gst: gst, it: it, mc: mc, set: set, net: c2(678.92 - dw + (208.74 - set)), cash: c2(121.41 - dw + (208.74 - set)) };
   }
   function carPrepCard(d) {
     var key = ymd(d), c = carState(), done = HANDOVER.filter(function (h) { return c.t[h[0]]; }).length, live = key >= '2027-10-01' && key <= '2028-03-31';
@@ -1344,7 +1349,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var c = carState();
     var list = c.q.map(function (q) { var e = quoteEffect(q.yr);
       return '<div class="row"><div class="row-main"><span class="row-title">' + esc(q.ins) + ' · ' + money(q.yr) + ' a year' + (q.kind === 'perkm' ? ' (pay per km)' : '') + '</span>' +
-        '<span class="row-sub">' + (e.dw <= 0 ? money(-e.dw, true) + ' a week under' : money(e.dw, true) + ' a week over') + ' the plan. At ' + money(220) + ' a day: GST ' + money(e.gst, true) + ', income tax ' + money(e.it, true) + ', Medicare ' + money(e.mc, true) + ' (set aside ' + money(e.set, true) + '); left after costs and tax ' + money(e.net, true) + '; cash extra ' + money(e.cash, true) + ' (plan ' + money(109.04, true) + ').' +
+        '<span class="row-sub">' + (e.dw <= 0 ? money(-e.dw, true) + ' a week under' : money(e.dw, true) + ' a week over') + ' the plan. At the ' + money(1560) + ' base week: GST ' + money(e.gst, true) + ', income tax ' + money(e.it, true) + ', Medicare ' + money(e.mc, true) + ' (set aside ' + money(e.set, true) + '); left after costs and tax ' + money(e.net, true) + '; cash left after everything ' + money(e.cash, true) + ' (plan ' + money(121.41, true) + ').' +
         (q.cap && q.cap < 42.5 ? ' Caps rideshare at ' + q.cap + ' h a week; you drive about 42 h.' : '') + (q.note ? ' ' + esc(q.note) : '') + '</span></div>' +
         '<span></span><button type="button" class="link-btn" data-act="quote-del" data-id="' + esc(q.id) + '">Delete</button></div>'; }).join('');
     openSheet('<h2 class="title" id="sheet-title">Insurance quotes</h2><p class="body" style="margin:0">The plan uses ' + money(8000) + ' a year at full-time driving. For a pay-per-km policy, enter what it would cost a year at about 42 hours a week; it falls as you drive less. Prices include GST.</p>' +
@@ -1384,8 +1389,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   function triggerCard(d) {
     var tr = stepTrigger(d); if (!tr) return '';
     var st = STEPS[tr.k];
-    return '<section class="card a-money"><span class="eyebrow l-money">Daily target · ' + esc(st.name) + '</span><span class="body" style="color:var(--ink)">' + esc(tr.text) + ' You can lower the target to ' + money(st.day) + ' a day: about ' + esc(st.hours) + ' of driving a week, set aside ' + money(c2(st.tax[0] + st.tax[1] + st.tax[2]), true) + ' (GST ' + money(st.tax[0], true) + ', income tax ' + money(st.tax[1], true) + ', Medicare ' + money(st.tax[2], true) + '), cash extra ' + money(st.cash, true) + ' a week.</span>' +
-      '<div class="btn-row"><button class="btn btn-primary btn-small" data-act="step" data-v="' + tr.k + '">Lower to ' + money(st.day) + '</button></div></section>';
+    return '<section class="card a-money"><span class="eyebrow l-money">Daily target · ' + esc(st.name) + '</span><span class="body" style="color:var(--ink)">' + esc(tr.text) + ' You can lower the target to ' + money(st.week) + ' a week (about ' + money(st.day) + ' a day over six days): about ' + esc(st.hours) + ' of driving a week, set aside ' + money(c2(st.tax[0] + st.tax[1] + st.tax[2]), true) + ' (GST ' + money(st.tax[0], true) + ', income tax ' + money(st.tax[1], true) + ', Medicare ' + money(st.tax[2], true) + '), cash left after everything ' + money(st.cash, true) + ' a week.</span>' +
+      '<div class="btn-row"><button class="btn btn-primary btn-small" data-act="step" data-v="' + tr.k + '">Lower to ' + money(st.week) + ' a week</button></div></section>';
   }
 
   // 5. Stipend phase: set once a scholarship is offered. Driving days at $215; the other days are study days (draft until the full-time week is set).
@@ -1429,7 +1434,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       '<div class="btn-row"><button class="btn btn-secondary btn-small" data-act="stipend">Change</button><button class="btn btn-secondary btn-small" data-act="stipend-off">Turn off</button></div></section>';
   }
   function stipendSheet() {
-    var s = stipendCfg() || { from: '', weekly: 779, days: [5, 6] }, days = s.days.slice();
+    var s = stipendCfg() || { from: '', weekly: 779, days: [5, 0] }, days = s.days.slice();
     openSheet('<h2 class="title" id="sheet-title">Stipend phase</h2><p class="body" style="margin:0">Choose one to three driving days. The plan suggests two as the base, with a third for weeks you need more.</p>' +
       '<form id="f-stip" style="display:flex;flex-direction:column;gap:14px" novalidate><div class="two"><div class="field"><label for="sp-f">Stipend starts</label><input id="sp-f" type="date" value="' + esc(s.from) + '" required></div>' +
       '<div class="field"><label for="sp-w">Stipend a week ($)</label><input id="sp-w" type="number" inputmode="decimal" min="0" step="0.01" value="' + (s.weekly || 779) + '"></div></div>' +
@@ -1483,13 +1488,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     } else {
       var asleep = nm >= DAY_END || nm < DAY_START;
       var morning = nm >= DAY_END ? schedule(addDays(d, 1)) : sch;
-      nowCard = '<section class="card a-rest has-illo" aria-label="Now">' + illo('sleep', 'corner') + '<span class="eyebrow l-rest">Now · 10:00 pm – 6:00 am</span><span class="title">' + (asleep ? 'Sleep' : 'Rest') + '</span><span class="body" style="color:var(--ink)">Next: up at 6:00 am, then ' + (morning.study ? 'a study day' + (morning.gym ? ' with the gym at lunch' : ', starting with the bay walk at 6:10') : morning.gym ? 'breakfast at 6:10 and driving from 7:10 (' + (morning.backup ? 'backup cardio' : 'gym') + ' at lunch)' : 'the Homebush Bay walk at 6:10') + '</span></section>';
+      nowCard = '<section class="card a-rest has-illo" aria-label="Now">' + illo('sleep', 'corner') + '<span class="eyebrow l-rest">Now · 10:00 pm – 6:00 am</span><span class="title">' + (asleep ? 'Sleep' : 'Rest') + '</span><span class="body" style="color:var(--ink)">Next: up at 6:00 am, then ' + (morning.study ? 'a study day' + (morning.gym ? ' with the gym at lunch' : ', starting with the bay walk at 6:10') : morning.off ? (morning.backup ? 'a slow start, with no driving today' : 'the Homebush Bay walk at 6:10, with no driving today') : morning.gym ? 'breakfast at 6:10 and driving from 6:50 (' + (morning.backup ? 'backup cardio' : 'gym') + ' at 11:10)' : 'the Homebush Bay walk at 6:10') + '</span></section>';
     }
 
     var tl = '', legend = { health: 'Exercise', work: 'Driving', money: 'Charge + meals', study: 'Study' };
     sch.blocks.forEach(function (b) { tl += '<div class="f-' + b[2] + '" style="flex:' + (b[1] - b[0]) + '"></div>'; });
     var timeline = '<section aria-label="Your day" style="display:flex;flex-direction:column;gap:8px"><div class="card-head"><h2 class="heading">Your day</h2><span class="caption">6:00 am – 10:00 pm</span></div>' +
-      '<div class="tl-wrap"><div class="tl" role="img" aria-label="' + (sch.study ? 'Day timeline: a study day with no driving' : sch.gym ? 'Day timeline: driving from ' + clockAp(sch.driveStart) + ', the gym and lunch at midday, home by ' + clockAp(sch.homeBy) + ', study in the evening' : 'Day timeline: bay walk from 6:10, driving ' + clockAp(sch.driveStart) + ' to ' + clockAp(sch.homeBy) + ' with a midday charging stop, study in the evening') + '">' + tl + '</div>' +
+      '<div class="tl-wrap"><div class="tl" role="img" aria-label="' + (sch.off ? 'Day timeline: Saturday off, with the walk, the shop and admin, and the study timer' : sch.study ? 'Day timeline: a study day with no driving' : sch.gym ? 'Day timeline: driving from ' + clockAp(sch.driveStart) + ', the gym and lunch at midday, home by ' + clockAp(sch.homeBy) + ', study in the evening' : 'Day timeline: bay walk from 6:10, driving ' + clockAp(sch.driveStart) + ' to ' + clockAp(sch.homeBy) + ' with a midday charging stop, study in the evening') + '">' + tl + '</div>' +
       (nm >= DAY_START && nm <= DAY_END ? '<div class="tl-now" aria-hidden="true" style="left:' + (dayFrac * 100).toFixed(1) + '%"></div>' : '') + '</div>' +
       '<div class="tl-ends caption"><span>6:00</span><span>' + (nm >= DAY_START && nm <= DAY_END ? 'Now ' + clock(nm) : '') + '</span><span>10:00 pm</span></div>' +
       '<div class="legend-row caption">' + Object.keys(legend).map(function (k) { return '<span><span class="dot f-' + k + '"></span>' + legend[k] + '</span>'; }).join('') + '</div></section>';
@@ -1508,9 +1513,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var taxKey = 'w' + ymd(ws), taxDone = Number((state.tax[taxKey] || {}).amount) || 0, wr = weekReserve(ws);
     var taxGoal = wr.days ? wr.target : taxPlan(d);
     var moneyCard = '<section class="card a-money" aria-label="Money"><span class="eyebrow l-money">Today · earnings after fees</span>' +
-      '<span class="fig-lg">' + money(todayEarn, true) + ' <span class="caption">of ' + money(dayTarget(d)) + ' target</span></span>' +
+      '<span class="fig-lg">' + money(todayEarn, true) + ' <span class="caption">' + (dayTarget(d) ? 'of ' + money(dayTarget(d)) + ' target' : 'no driving today') + '</span></span>' +
       bar('money', todayEarn / dayTarget(d), '', '', { lg: true, onSoft: true }) +
-      '<span class="caption">' + (!dayTarget(d) ? 'Study day: no driving planned.' : todayEarn >= dayTarget(d) ? 'Target met for today.' : money(dayTarget(d) - todayEarn, true) + ' to today’s target.') + ' Break-even for the week is in the card above.</span>' +
+      '<span class="caption">' + (!dayTarget(d) ? (schedule(d).off ? 'Saturday off: no driving.' : 'Study day: no driving planned.') : todayEarn >= dayTarget(d) ? 'Target met for today.' : money(dayTarget(d) - todayEarn, true) + ' to today’s target.') + ' Break-even for the week is in the card above.</span>' +
       '<div style="display:flex;gap:16px;align-items:center">' +
       ring(taxDone / taxGoal, 'money', 'Tax', Math.round(clamp(taxDone / taxGoal) * 100) + '%', true, 'Tax account: ' + money(taxDone, true) + ' of ' + money(taxGoal, true) + ' set aside this week') +
       '<div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:0"><span class="eyebrow l-money">Tax account · this week</span><span class="fig">' + money(taxDone, true) + ' / ' + money(taxGoal, true) + '</span>' +
@@ -1561,7 +1566,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var key = ymd(d), ws = weekStart(d), list = inWeek(state.shifts, ws).sort(function (a, b) { return (a.startedAt || a.date) < (b.startedAt || b.date) ? 1 : -1; });
     var drive = sum(list, driveMin), normal = sum(list, function (s) { return s.normalMin; }), home = sum(list, function (s) { return s.homeMin; });
     var earn = sum(list, function (s) { return s.receipts; }), km = sum(list, function (s) { return s.km; });
-    var season = seasonFor(d), forecast = EQ_HOURS * season.rate * 7;
+    var season = seasonFor(d), forecast = WEEK_EQ_HOURS * season.rate;
     var nDays = {}; list.forEach(function (s) { nDays[s.date] = 1; }); nDays = Object.keys(nDays).length;
     var avgDay = nDays ? earn / nDays : 0;
     var act = activeStint();
@@ -1593,7 +1598,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var todayCard = '<section class="card"><div class="card-head"><h3 class="heading">Today</h3><span class="fig-sm">' + money(realToday, true) + ' / ' + money(dayTarget(d)) + '</span></div>' +
       bar('work', realToday / dayTarget(d), '', '', {}) +
       '<span class="caption">' + (paidToday ? 'Paid ' + money(paidToday, true) + (tollsToday ? ', of which ' + money(tollsToday, true) + ' paid back tolls' : '') + '. ' : '') +
-      (!dayTarget(d) ? 'Study day: no driving planned.' : realToday >= dayTarget(d) ? 'Target met.' : realToday >= dayBreakeven(d) ? 'Above break-even, ' + money(dayTarget(d) - realToday, true) + ' to target.' : money(dayBreakeven(d) - realToday, true) + ' to break-even (' + money(dayBreakeven(d), true) + ').') + '</span>' +
+      (!dayTarget(d) ? (schedule(d).off ? 'Saturday off: no driving.' : 'Study day: no driving planned.') : realToday >= dayTarget(d) ? 'Target met.' : realToday >= dayBreakeven(d) ? 'Above break-even, ' + money(dayTarget(d) - realToday, true) + ' to target.' : money(dayBreakeven(d) - realToday, true) + ' to break-even (' + money(dayBreakeven(d), true) + ').') + '</span>' +
       (todayRows ? '<div class="list">' + todayRows + '</div>' : '') +
       '<button class="btn btn-secondary btn-small" data-act="stint-past">Add a stint afterwards</button></section>';
 
@@ -1647,7 +1652,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     }).join('');
     var listCard = rows ? '<section class="card"><h3 class="heading">Earlier this week</h3><div class="list">' + rows + '</div></section>' : '';
 
-    return hero('work', 'Work', (schedule(d).study ? 'Study day: no driving today.' : schedule(d).gym ? (schedule(d).backup ? 'Backup day: driving ' : 'Gym day: driving ') + clockAp(schedule(d).driveStart) + ' to ' + clockAp(schedule(d).homeBy) + ', gym at lunch.' : 'Walk day: driving ' + clockAp(schedule(d).driveStart) + ' to ' + clockAp(schedule(d).homeBy) + '.') + ' ' + (phase(d).stipend ? 'Target ' + money(215) + ' a driving day.' : 'Target ' + money(dayTarget(d)) + ' a day.')) + notice() + live + todayCard + liveCard(d, true) + profitCard + chargeCard + stats + listCard;
+    return hero('work', 'Work', (schedule(d).off ? 'Saturday off: no driving today.' : schedule(d).study ? 'Study day: no driving today.' : schedule(d).gym ? (schedule(d).backup ? 'Backup day: driving ' : 'Gym day: driving ') + clockAp(schedule(d).driveStart) + ' to ' + clockAp(schedule(d).homeBy) + ', gym at lunch.' : 'Walk day: driving ' + clockAp(schedule(d).driveStart) + ' to ' + clockAp(schedule(d).homeBy) + '.') + ' ' + (phase(d).stipend ? 'Target ' + money(215) + ' a driving day.' : 'Target ' + money(weekTarget(d)) + ' a week, ' + money(phase(d).day) + ' a driving day, Sunday to Friday.')) + notice() + live + todayCard + liveCard(d, true) + profitCard + chargeCard + stats + listCard;
   }
 
   function kindChips(cur, name) {
@@ -1719,7 +1724,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     openSheet('<h2 class="title" id="sheet-title">Add a stint afterwards</h2>' +
       '<form id="f-pa" style="display:flex;flex-direction:column;gap:14px" novalidate>' + kindChips('uber', 'pa-kind') +
       '<div class="field"><label for="pa-date">Date</label><input id="pa-date" type="date" value="' + ymd(d) + '" required></div>' +
-      '<div class="two"><div class="field"><label for="pa-t1">Start time</label><input id="pa-t1" type="time" value="' + (schedule(now()).gym ? '07:10' : '08:30') + '"></div><div class="field"><label for="pa-t2">Stop time</label><input id="pa-t2" type="time" value="' + hhmm() + '"></div></div>' +
+      '<div class="two"><div class="field"><label for="pa-t1">Start time</label><input id="pa-t1" type="time" value="' + (schedule(now()).gym ? '06:50' : '08:20') + '"></div><div class="field"><label for="pa-t2">Stop time</label><input id="pa-t2" type="time" value="' + hhmm() + '"></div></div>' +
       '<div class="two"><div class="field"><label for="pa-o1">Odometer start</label><input id="pa-o1" type="number" inputmode="numeric" min="0" step="1" value="' + (last || '') + '"></div><div class="field"><label for="pa-o2">Odometer end</label><input id="pa-o2" type="number" inputmode="numeric" min="0" step="1"></div></div>' +
       '<div class="two"><div class="field"><label for="pa-paid">Paid ($)</label><input id="pa-paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="tolls included"></div><div class="field"><label for="pa-tolls">Tolls inside ($)</label><input id="pa-tolls" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div></div>' +
       '<div class="field"><label for="pa-n">Note</label><input id="pa-n" type="text" maxlength="80"></div>' +
@@ -1860,14 +1865,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     });
     var tlCard = '<section class="card"><div class="card-head"><h3 class="heading">Course timeline</h3><span class="caption">Aug 2024 – May 2027</span></div><div class="timeline">' + tl + '</div></section>';
 
-    var sToday = schedule(d), late = sToday.blocks.filter(function (b) { return b[2] === 'study'; })[1], lateMin = late[1] - late[0];
-    return hero('study', 'Study', 'Three hours ten of study every day, mostly in the evening at home.') + notice() +
+    var sToday = schedule(d);
+    return hero('study', 'Study', 'About 20 hours a week: 2 h 30 on walk days, 2 h on gym days and about 6 h 45 on Saturday.') + notice() +
       (state.saving && !state.dbV4 ? '<div class="notice">Assessments and study plans can\'t be saved yet. The database needs its one-time update for this version.</div>' : '') +
       '<section class="card a-study"><div style="display:flex;gap:16px;align-items:center">' + ring(today / tgtToday, 'study', hm(today), 'of ' + hm(tgtToday), true, 'Study today ' + hm(today) + ' of ' + hm(tgtToday)) +
-      '<div style="display:flex;flex-direction:column;gap:4px"><span class="eyebrow l-study">' + (sToday.middayReading ? 'Today: 30 min reading at the midday stop, then home from 5:00 pm' : 'Today, at home from 5:00 pm') + '</span><span class="title">' + (today >= tgtToday ? 'Target met' : hm(tgtToday - today) + ' to go') + '</span></div></div>' +
-      '<div class="chips">' + (sToday.middayReading ? '<button class="chip" data-act="study" data-v="30">+30 min (midday reading)</button>' : '') + '<button class="chip" data-act="study" data-v="90">+1 h 30 (5:00 block)</button><button class="chip" data-act="study" data-v="' + lateMin + '">+' + dur(lateMin).replace(' min', '').replace(' h ', ' h ') + ' (6:40 block)</button><button class="chip" data-act="study" data-v="10">+10 min</button><button class="chip" data-act="study" data-v="-10">−10 min</button></div></section>' +
+      '<div style="display:flex;flex-direction:column;gap:4px"><span class="eyebrow l-study">' + (sToday.off ? 'Saturday: about 6 h 45 min on the timer, wherever you like' : sToday.study ? 'Study day' : sToday.middayReading ? 'Today: 30 min reading at the midday stop, then 6:00 to 8:10 pm' : 'Today: 6:00 to ' + (sToday.backup ? '8:40' : '8:10') + ' pm at home') + '</span><span class="title">' + (today >= tgtToday ? 'Target met' : hm(tgtToday - today) + ' to go') + '</span></div></div>' +
+      '<div class="chips">' + (sToday.middayReading ? '<button class="chip" data-act="study" data-v="30">+30 min (midday reading)</button>' : '') + (sToday.off || sToday.study ? '<button class="chip" data-act="study" data-v="60">+1 h</button><button class="chip" data-act="study" data-v="30">+30 min</button>' : '<button class="chip" data-act="study" data-v="60">+1 h (6:00 block)</button><button class="chip" data-act="study" data-v="' + (sToday.backup ? 90 : 60) + '">+' + (sToday.backup ? '1 h 30' : '1 h') + ' (7:10 block)</button>') + '<button class="chip" data-act="study" data-v="10">+10 min</button><button class="chip" data-act="study" data-v="-10">−10 min</button></div></section>' +
       curCard +
-      '<section class="card"><div class="card-head"><h3 class="heading">This week</h3><span class="fig-sm">' + hm(total) + ' / ' + hm(weekStudyMin(d)) + '</span></div>' + bar('study', total / WEEK_STUDY_MIN, '', '') + perDay + '</section>' +
+      '<section class="card"><div class="card-head"><h3 class="heading">This week</h3><span class="fig-sm">' + hm(total) + ' / ' + hm(weekStudyMin(d)) + '</span></div>' + bar('study', total / weekStudyMin(d), '', '') + perDay + '</section>' +
       progCard + researchCard(d) + roundCard(d) + tlCard;
   }
   // Research path (Five Year Plan v32): research master's part time from July 2027, then the PhD. Replaces the job search.
@@ -2050,7 +2055,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       var list = SHOP[shopStore], ws = weekStart(now()), week = foodIn(ws), fw = foodWeek(ws);
       var extras = week.filter(function (f) { return !f.onList; });
       return '<h2 class="title" id="sheet-title">Weekly shop</h2>' +
-        '<div class="kv">' + kvRow('Spent this week', money(fw.spent, true) + ' / ' + money(FOOD_WEEK)) + kvRow(fw.diff >= 0 ? 'Under budget, to cash extra' : 'Over budget, from cash extra', money(Math.abs(fw.diff), true), 'total') + '</div>' +
+        '<div class="kv">' + kvRow('Spent this week', money(fw.spent, true) + ' / ' + money(FOOD_WEEK)) + kvRow(fw.diff >= 0 ? 'Under budget, to cash left' : 'Over budget, from cash left', money(Math.abs(fw.diff), true), 'total') + '</div>' +
         '<p class="body" style="margin:0">One Aldi shop at Saturday\'s midday stop; Coles only for what Aldi doesn\'t have. Tap Bought and enter the amount and price; the tick goes on by itself. Pantry: buy only when it runs low (weekly use in brackets).</p>' +
         '<div class="tabs" role="group" aria-label="Store">' + Object.keys(SHOP).map(function (s) { return '<button type="button" data-shop-store="' + s + '" aria-pressed="' + (s === shopStore) + '">' + s + '</button>'; }).join('') + '</div>' +
         '<div class="list">' + list.map(function (it, i) {
@@ -2125,8 +2130,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     list.forEach(function (f) { stores[f.store] = (stores[f.store] || 0) + f.price; });
     return '<section class="card a-money"><div class="card-head"><span class="eyebrow l-money">Food and coffee · this week</span><span class="caption">' + (ymd(ws) === '2026-12-28' ? 'from Sun 27 Dec' : 'from Mon ' + ws.getDate() + ' ' + MONTHS[ws.getMonth()].slice(0, 3)) + '</span></div>' +
       '<span class="fig-lg">' + money(fw.spent, true) + ' <span class="caption">of ' + money(FOOD_WEEK) + '</span></span>' + bar('money', fw.spent / FOOD_WEEK, '', '', { lg: true, onSoft: true }) +
-      '<span class="body" style="color:var(--ink)">' + (fw.spent === 0 ? 'Nothing bought yet this week. Tap Bought next to each item as you shop.' : fw.diff >= 0 ? money(fw.diff, true) + ' under budget: it goes to this week\'s cash extra.' : money(-fw.diff, true) + ' over budget: taken from this week\'s cash extra.') + '</span>' +
-      '<div class="kv">' + Object.keys(stores).map(function (s) { return kvRow(esc(s), money(stores[s], true)); }).join('') + (fs ? kvRow('Real weekly average (' + fs.weeks + ' week' + (fs.weeks === 1 ? '' : 's') + ')', money(fs.avg, true)) : '') + kvRow('Cash extra this week, all costs counted (plan ' + money(cashExtraPlan(d), true) + ')', money(liveWeek(d).cashExtra, true), 'total') + '</div>' +
+      '<span class="body" style="color:var(--ink)">' + (fw.spent === 0 ? 'Nothing bought yet this week. Tap Bought next to each item as you shop.' : fw.diff >= 0 ? money(fw.diff, true) + ' under budget: it goes to this week\'s cash left after everything.' : money(-fw.diff, true) + ' over budget: taken from this week\'s cash extra.') + '</span>' +
+      '<div class="kv">' + Object.keys(stores).map(function (s) { return kvRow(esc(s), money(stores[s], true)); }).join('') + (fs ? kvRow('Real weekly average (' + fs.weeks + ' week' + (fs.weeks === 1 ? '' : 's') + ')', money(fs.avg, true)) : '') + kvRow('Cash left after everything this week (plan ' + money(cashExtraPlan(d), true) + ')', money(liveWeek(d).cashExtra, true), 'total') + '</div>' +
       '<button class="btn btn-secondary btn-small" data-act="shop" style="background:var(--money-track)">' + icon('bag', 18) + 'Shopping list and prices</button></section>';
   }
   function boughtSheet(store, item) {
@@ -2291,11 +2296,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var ph = phase(d), bTax = [['GST provision', ph.tax[0]], [ph.stipend ? 'Income-tax provision (none expected; check with your accountant)' : 'Income-tax provision', ph.tax[1]], ['Medicare provision', ph.tax[2]]], WT = ph.week || ph.day * 7, stipX = ph.stipend ? c2(ph.weekly - 15) : 0;
     var bizT = c2(ph.biz.reduce(function (s, b) { return s + b[1]; }, 0)), taxT = c2(bTax.reduce(function (s, b) { return s + b[1]; }, 0)), perT = c2(budgetPersonal(d).reduce(function (s, b) { return s + b[1]; }, 0));
     function lines(arr) { return arr.map(function (b) { return kvRow(esc(b[0]), minus(b[1], true)); }).join(''); }
-    var budgetCard = '<section class="card"><div class="card-head"><h3 class="heading">Weekly budget</h3><span class="caption">' + (ph.stipend ? esc(ph.name) + ' at ' + money(215) : 'At ' + money(ph.day) + ' a day' + (ph.car ? ', own car' : ', Splend car')) + '</span></div>' +
-      '<div class="kv">' + kvRow(ph.stipend ? 'Driving receipts (' + ph.n + ' × ' + money(215) + ')' : 'Receipts after fees (' + money(ph.day) + ' × 7)', money(WT, true), 'total') +
+    var budgetCard = '<section class="card"><div class="card-head"><h3 class="heading">Weekly budget</h3><span class="caption">' + (ph.stipend ? esc(ph.name) + ' at ' + money(215) : money(WT) + ' a week, six days' + (ph.car ? ', own car' : ', Splend car')) + '</span></div>' +
+      '<div class="kv">' + kvRow(ph.stipend ? 'Driving receipts (' + ph.n + ' × ' + money(215) + ')' : 'Receipts after fees (' + money(ph.day) + ' × 6 driving days)', money(WT, true), 'total') +
       lines(ph.biz) + lines(bTax) + kvRow('Available after business costs and tax', money(WT - bizT - taxT, true), 'total') +
-      (ph.stipend ? kvRow('Stipend (tax free; check with your accountant)', money(ph.weekly, true)) + kvRow('Charging for private driving', minus(15, true)) : '') + lines(budgetPersonal(d)) + kvRow('Cash extra (unlisted costs and savings)', money(WT - bizT - taxT - perT + stipX, true), 'total') + '</div>' +
-      '<span class="caption">Break-even: ' + money(dayBreakeven(d), true) + ' a day. ' + (bothGyms(d) ? 'Until Anytime Fitness ends (about 14 February 2027) you pay both gyms and have iCloud+ instead of Apple One; from then personal costs are ' + money(557.51, true) + ' a week and the cash extra ' + money(44.96, true) + '.' : 'One gym (Virgin Active) and Apple One.') + ' The tax set-aside is ' + money(taxT, true) + ' a week at this target and moves about 38.2% with every dollar above or below it.' + (ph.car ? ' Car costs are estimates from public prices; replace them with the real quotes from the 1 November 2027 handover preparation.' : '') + '</span></section>';
+      (ph.stipend ? kvRow('Stipend (tax free; check with your accountant)', money(ph.weekly, true)) + kvRow('Charging for private driving', minus(15, true)) : '') + lines(budgetPersonal(d)) + kvRow('Cash left after everything (savings and unlisted costs)', money(WT - bizT - taxT - perT + stipX, true), 'total') + '</div>' +
+      '<span class="caption">Break-even: ' + money(dayBreakeven(d), true) + ' a driving day (' + money(dayBreakeven(d) * 6) + ' a week). ' + (bothGyms(d) ? 'Until Anytime Fitness ends (about 14 February 2027) you pay both gyms and have iCloud+ instead of Apple One; from then personal costs are ' + money(557.51, true) + ' a week and the cash left after everything ' + money(57.32, true) + ', with ' + money(45) + ' of it to savings.' : 'One gym (Virgin Active) and Apple One.') + ' The tax set-aside is ' + money(taxT, true) + ' a week at this target and moves about 38.2% with every dollar above or below it.' + (ph.car ? ' Car costs are estimates from public prices; replace them with the real quotes from the 1 November 2027 handover preparation.' : '') + '</span></section>';
 
     return hero('money', 'Money', 'Uber balance, bills, tax, BAS and the weekly budget.') + notice() + liveCard(d) + chargeYearCard(d) + foodYearCard(d) + accountsCard(d) + walletCard(d) + billsCard(d) + splendCard(d) + ownCarCard(d) + carPrepCard(d) + triggerCard(d) + targetCard(d) + stipendCard(d) + taxCard + expCard + statementsCard(d) + catchUpCard() + basCard + itCard + lbCard + budgetCard +
       appearanceCard() +
@@ -2338,7 +2343,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     return '<section class="card"><div class="card-head"><h3 class="heading">Your own car</h3><span class="caption">' + (mine ? 'yours since 20 Dec 2027' : 'from Mon 20 Dec 2027 · ' + days + ' days') + '</span></div>' +
       '<p class="body" style="margin:0">The 2022 Polestar 2 becomes yours for $1 when Splend ends. Splend\'s ' + money(449.01, true) + ' a week stops and these costs start (estimates from public prices, 19 Dec 2026):</p>' +
       '<div class="kv">' + rows.map(function (r) { return kvRow(r[0], money(r[1]) + ' a year'); }).join('') + kvRow('Total', money(18480) + ' a year, ' + money(355.38, true) + ' a week', 'total') + kvRow('Against Splend', money(93.63, true) + ' a week less') + '</div>' +
-      '<span class="caption">GST and tax from 2028 at ' + money(220) + ' a day: GST ' + money(93.52, true) + ', income tax ' + money(89.20, true) + ', Medicare ' + money(18.39, true) + ' = ' + money(201.11, true) + ' a week set aside (Splend\'s GST credit and deduction are gone). Left after business costs and tax ' + money(666.55, true) + ', cash extra ' + money(109.04, true) + '. On a slow ' + money(215) + ' day average: set aside ' + money(187.74, true) + ', cash extra ' + money(87.41, true) + '.</span>' +
+      '<span class="caption">GST and tax from 2028 at the ' + money(1560) + ' base week ($260 a day, six days): GST ' + money(95.34, true) + ', income tax ' + money(94.65, true) + ', Medicare ' + money(18.75, true) + ' = ' + money(208.74, true) + ' a week set aside (Splend\'s GST credit and deduction are gone). Left after business costs and tax ' + money(678.92, true) + ', cash left after everything ' + money(121.41, true) + '. On a slow ' + money(250) + ' day average: set aside ' + money(185.83, true) + ', cash left ' + money(84.32, true) + '.</span>' +
       (mine ? '' : '<span class="caption">Mon 1 Nov 2027, handover preparation: insurance with rideshare cover and the green slip from 20 December, registration transfer within 14 days ($42; stamp duty on market value, about ' + money(1000) + ' in all with a buffer), the last Splend-covered service and tyres, a battery health report. Uber\'s in-app insurance quote replaces the estimate.</span>') + '</section>';
   }
   // Daily target, step by step: lower only after each trigger; never below the floor while there is no stipend.
@@ -2346,17 +2351,17 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var mine = ownCar(d), k = mine ? stepNo() : -1;
     var rows = STEPS.map(function (s, i) {
       var t = c2(s.tax[0] + s.tax[1] + s.tax[2]);
-      return '<div class="row"><div class="row-main"><span class="row-title">' + esc(s.name) + ' · ' + money(s.day) + ' a day, ' + money(s.day * 7) + ' a week' + (i === k ? ' · now' : '') + '</span>' +
-        '<span class="row-sub">' + esc(s.when) + '. Driving ' + s.hours + '. Set aside ' + money(t, true) + ' (GST ' + money(s.tax[0], true) + ', income tax ' + money(s.tax[1], true) + ', Medicare ' + money(s.tax[2], true) + '); left after costs and tax ' + money(s.cash + 557.51, true) + '; cash extra ' + money(s.cash, true) + '. ' + (i ? 'Shorter days: home ' + STEP_CUT[i] + ' min earlier. ' : '') + 'The timetable earns ' + money(s.tt[0], true) + ' a week at $40 an hour: set aside ' + money(c2(s.tt[1] + s.tt[2] + s.tt[3]), true) + ' (GST ' + money(s.tt[1], true) + ', income tax ' + money(s.tt[2], true) + ', Medicare ' + money(s.tt[3], true) + '), left ' + money(s.tt[4], true) + ', cash extra ' + money(s.tt[5], true) + '.</span></div>' +
+      return '<div class="row"><div class="row-main"><span class="row-title">' + esc(s.name) + ' · ' + money(s.week) + ' a week, about ' + money(s.day) + ' a day over six days' + (i === k ? ' · now' : '') + '</span>' +
+        '<span class="row-sub">' + esc(s.when) + '. Driving ' + s.hours + '. Set aside ' + money(t, true) + ' (GST ' + money(s.tax[0], true) + ', income tax ' + money(s.tax[1], true) + ', Medicare ' + money(s.tax[2], true) + '); left after costs and tax ' + money(s.cash + 557.51, true) + '; cash left after everything ' + money(s.cash, true) + '. ' + (i ? 'Shorter days: home ' + dur(STEP_CUT[i]) + ' earlier. ' : '') + 'The timetable earns ' + money(s.tt[0], true) + ' a week at $40 an hour: set aside ' + money(c2(s.tt[1] + s.tt[2] + s.tt[3]), true) + ' (GST ' + money(s.tt[1], true) + ', income tax ' + money(s.tt[2], true) + ', Medicare ' + money(s.tt[3], true) + '), left after costs and tax ' + money(s.tt[4], true) + ', cash left after everything ' + money(s.tt[5], true) + '.</span></div>' +
         (mine ? '<button class="chip" data-act="step" data-v="' + i + '" aria-pressed="' + (i === k) + '">' + (i === k ? 'On it' : 'Use') + '</button>' : '<span></span>') + '<span></span></div>';
     }).join('');
     var stip = STIPEND.map(function (s) {
-      return '<div class="row"><div class="row-main"><span class="row-title">Stipend + ' + s[0] + ' driving day' + (s[0] === 1 ? '' : 's') + ' at ' + money(215) + '</span><span class="row-sub">Stipend about ' + money(779) + ' a week, tax free. Driving ' + money(s[1]) + ' a week (' + s[5] + '), car and business costs ' + money(s[2], true) + ', GST set aside ' + money(s[3], true) + ', income tax ' + money(0) + ' (driving profit stays under the $18,200 tax-free threshold); spare ' + money(s[4], true) + ' a week.</span></div><span></span><span></span></div>';
+      return '<div class="row"><div class="row-main"><span class="row-title">Stipend + ' + s[0] + ' driving day' + (s[0] === 1 ? '' : 's') + ' at ' + money(215) + '</span><span class="row-sub">Stipend about ' + money(779) + ' a week, tax free. Driving ' + money(s[1]) + ' a week (' + s[5] + '), car and business costs ' + money(s[2], true) + ', GST set aside ' + money(s[3], true) + ', income tax ' + money(0) + ' expected (check with your accountant); spare ' + money(s[4], true) + ' a week.</span></div><span></span><span></span></div>';
     }).join('');
-    return '<section class="card"><div class="card-head"><h3 class="heading">Daily target, step by step</h3><span class="caption">' + (mine ? 'now ' + money(dayTarget(d)) + ' a day' : money(220) + ' a day in 2027') + '</span></div>' +
-      '<p class="body" style="margin:0">' + (mine ? 'Lower the target only once a step\'s trigger has happened. Today and the timetable then finish the day earlier. ' + (sb && user && state.dbV6 ? 'Your choice follows your account onto every device.' : 'Your choice is kept on this phone until the one-time database update for version 1.9 is done.') : 'The Splend year stays at ' + money(220) + ' a day. Steps can be chosen once the car is yours (from 20 December 2027).') + '</p>' +
+    return '<section class="card"><div class="card-head"><h3 class="heading">Daily target, step by step</h3><span class="caption">' + (mine ? 'now ' + money(weekTarget(d)) + ' a week' : money(1560) + ' a week in 2027') + '</span></div>' +
+      '<p class="body" style="margin:0">' + (mine ? 'Lower the target only once a step\'s trigger has happened. Today and the timetable then finish the day earlier. ' + (sb && user && state.dbV6 ? 'Your choice follows your account onto every device.' : 'Your choice is kept on this phone until the one-time database update for version 1.9 is done.') : 'The Splend year stays at ' + money(1560) + ' a week ($260 a day, Sunday to Friday). Steps can be chosen once the car is yours (from 20 December 2027).') + '</p>' +
       '<div class="list">' + rows + '</div><h4 class="eyebrow">Once a scholarship starts (July 2029 at the earliest as a PhD candidate)</h4><div class="list">' + stip + '</div>' +
-      '<span class="caption">From the Five Year Plan: each $10 a day less costs about $28 a week in cash, because costs and the set-aside fall too. Check the stipend-phase tax with your accountant.</span></section>';
+      '<span class="caption">From the Five Year Plan: each $70 a week less (about $12 a day over six days) costs about $28 a week in cash, because costs and the set-aside fall too. Check the stipend-phase tax with your accountant.</span></section>';
   }
   // Real charging average: total charged ÷ days from the first charge up to (not including) the given date.
   function chargeStats(upTo) {
@@ -2464,7 +2469,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       '<span class="fig-lg">' + money(w.earn, true) + ' <span class="caption">earned</span></span>' + markBar(w.earn, w.breakEven, weekTarget(d)) +
       '<span class="body" style="color:var(--ink)">' + (toBe > 0 ? money(toBe, true) + ' more to break even (' + money(w.breakEven, true) + ' this week' + (w.daysLeft ? ', ' + money(toBe / w.daysLeft, true) + ' a day' : '') + ').' : 'Break-even reached (' + money(w.breakEven, true) + ').') +
       ' ' + (toT > 0 ? money(toT, true) + ' to the ' + money(weekTarget(d)) + ' target.' : 'Target reached.') + '</span>' +
-      '<span class="caption">Cash extra this week: <b style="color:var(--' + (w.cashExtra >= 0 ? 'ink' : 'money-label') + ')">' + money(w.cashExtra, true) + '</b> (plan ' + money(cashExtraPlan(d), true) + '). ' + (w.planKeep > w.earn ? 'Earn ' + money(w.planKeep, true) + ' to keep the plan\'s cash extra.' : '') + '</span>';
+      '<span class="caption">Cash left after everything this week: <b style="color:var(--' + (w.cashExtra >= 0 ? 'ink' : 'money-label') + ')">' + money(w.cashExtra, true) + '</b> (plan ' + money(cashExtraPlan(d), true) + '). ' + (w.planKeep > w.earn ? 'Earn ' + money(w.planKeep, true) + ' to keep the plan\'s amount.' : '') + '</span>';
     if (compact) return head + '</section>';
     function fxRow(f) { return kvRow(esc(f.name) + (f.fromBills ? '' : ' (plan)') + (f.pct ? ', ' + f.pct + '% business' : ''), minus(f.amt, true)); }
     return head + '<div class="kv">' +
@@ -3122,7 +3127,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var n = 0, low = 0; for (var i = 0; i < 4 && n < 3; i++) { var doc = dayDoc(ymd(addDays(d, -i))); if (doc.energy || doc.sleep || doc.stress) { n++; if (lowDay(doc)) low++; } }
     return low >= 2;
   }
-  var LIGHT_DAY = 'Lighter day: finish driving at 2:00 pm, study 1 h 30 instead of 3 h 10, an easy Homebush Bay walk instead of the gym, in bed by 9:30 pm.';
+  var LIGHT_DAY = 'Lighter day: finish driving at 2:10 pm, study 1 h instead of 2 h, an easy Homebush Bay walk instead of the gym, in bed by 9:30 pm. Saturday is a good day to catch up.';
   function checkinCard(d) {
     var key = ymd(d), doc = dayDoc(key), done = doc.energy && doc.sleep && doc.stress;
     return '<section class="card"><div class="card-head"><h3 class="heading">Evening check-in</h3><span class="caption">' + (done ? 'Done for today' : 'Takes 5 seconds') + '</span></div>' +
