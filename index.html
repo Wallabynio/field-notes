@@ -360,7 +360,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.11.0';
+  var APP_VERSION = '1.11.1';
   // Five Year Plan (v32): the routine starts Monday 28 December 2026 and the plan runs to Sunday 26 December 2031.
   var PLAN_START = '2026-12-28', PLAN_END = '2031-12-26';
   // Two kinds of day. Walk days (Tue, Thu, Sat, Sun): 4 h 55 normal rate + 1 h home trip. Gym days (Mon, Wed, Fri): 4 h 15 normal rate + 2 h destination trips (to the gym, then home).
@@ -485,14 +485,17 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   function reheat(m, cooked) { return Object.assign({}, m, { reheat: true, time: '10 min', serves: 'Reheat night: a portion cooked on ' + cooked + '. About 25 minutes free.' }); }
   var DINNERS = [CHICKEN, reheat(CHICKEN, 'Sunday'), SALMON, CHILLI, reheat(CHILLI, 'Wednesday'), PORK, reheat(PORK, 'Friday')];
   var BREAKFASTS = [EGGS_SUN, EGGS_MON, OATS, EGGS_WED, OATS, EGGS_FRI, OATS];
-  // Offline-break fruit (11:20 am walk days, 10:10 am gym days): apple Sun/Tue/Thu/Sat, orange Mon/Wed/Fri.
+  // Weight Loss Plan v1.15 times (Five Year Plan v40): yoghurt and fruit at the offline break, 9:50 am on walk days and 8:20 am on gym days (mid-morning on Saturday);
+  // nuts at the 2:10 pm snack break on driving days (early afternoon on Saturday). Fruit: apple Sun/Tue/Thu/Sat, orange Mon/Wed/Fri.
+  function yogTime(i) { return i === 6 ? 'mid-morning' : isGymDay(i) ? '8:20 am' : '9:50 am'; }
+  function nutTime(i) { return i === 6 ? 'early afternoon' : '2:10 pm snack break'; }
   var FRUIT = [['150 g', 'apple, 1 medium'], ['150 g', 'orange, 1 medium, peeled'], ['150 g', 'apple, 1 medium'], ['150 g', 'orange, 1 medium, peeled'], ['150 g', 'apple, 1 medium'], ['150 g', 'orange, 1 medium, peeled'], ['150 g', 'apple, 1 medium']];
   function isGymDay(i) { return i === 1 || i === 3 || i === 5; }
   var SNACKS = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return { name: 'Coffee and snacks', desc: 'Coffee, Greek yoghurt and ' + FRUIT[i][1].split(',')[0] + ', unsalted nuts', kcal: 421, protein: 26, time: '', photo: 'coffee', serves: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][i],
-    ingredients: [['1', 'coffee capsule (espresso, ≈ 40 mL)'], ['150 mL', 'lactose-free full cream milk'], ['170 g', 'plain Greek yoghurt (' + (isGymDay(i) ? '10:10' : '11:20') + ' break)'], [FRUIT[i][0], FRUIT[i][1] + ' (' + (isGymDay(i) ? '10:10' : '11:20') + ' break)'], ['20 g', 'unsalted mixed nuts (' + (isGymDay(i) ? '2:25' : '2:45') + ' pm snack break)']],
-    steps: ['Coffee with breakfast: pull the capsule, add the milk.', 'Pack the yoghurt, ' + FRUIT[i][1].split(',')[0] + ' and nuts in the cooler bag with 2 ice bricks at ' + ((i + 6) % 7 === 2 || (i + 6) % 7 === 4 || (i + 6) % 7 === 0 ? '7:50' : '8:20') + ' pm the night before.'] }; });
+    ingredients: [['1', 'coffee capsule (espresso, ≈ 40 mL)'], ['150 mL', 'lactose-free full cream milk'], ['170 g', 'plain Greek yoghurt (' + yogTime(i) + (i === 6 ? '' : ' break') + ')'], [FRUIT[i][0], FRUIT[i][1] + ' (' + yogTime(i) + (i === 6 ? '' : ' break') + ')'], ['20 g', 'unsalted mixed nuts (' + nutTime(i) + ')']],
+    steps: ['Coffee with breakfast: pull the capsule, add the milk.', (i === 6 ? 'Saturday is at home: keep the yoghurt, ' + FRUIT[i][1].split(',')[0] + ' and nuts in the fridge and pantry, no packing needed.' : 'Pack the yoghurt, ' + FRUIT[i][1].split(',')[0] + ' and nuts in the cooler bag with 2 ice bricks at ' + (i === 0 ? '8:40' : '8:10') + ' pm the night before.')] }; });
   function mealsFor(d) { var i = d.getDay(); return { breakfast: BREAKFASTS[i], lunch: DINNERS[(i + 6) % 7], dinner: DINNERS[i], snacks: SNACKS[i] }; }
-  // Weekly shop: one Aldi shop at Saturday's midday stop; Coles only for anything Aldi doesn't have that week.
+  // Weekly shop: one Aldi shop on Saturday morning (8:30–10:00); Coles only for anything Aldi doesn't have that week.
   var SHOP = {
     Aldi: ['1 kg skinless chicken thigh fillets', '300 g salmon (2 portions)', '800 g lean beef mince', '800 g pork loin steaks', '12 eggs',
       '2 × 1 kg plain Greek yoghurt (1,840 g used)', '1 L light milk (450 mL used)', '3 × 1 L lactose-free full cream milk (2,100 mL used: 2 coffees a day)',
@@ -2028,7 +2031,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       var k3 = (j3 + 1) % 7, bf = BREAKFASTS[k3]; // Monday first
       bweek += '<button type="button" class="row-btn" data-act="recipe" data-k="b' + k3 + '"' + (k3 === di ? ' aria-current="date"' : '') + '>' +
         '<span class="thumb" style="' + photoBg(bf.photo, 200) + '"></span>' +
-        '<span class="row-main"><span class="eyebrow' + (k3 === di ? ' l-money' : '') + '">' + DAYS[k3] + (k3 === di ? ', today' : '') + '</span><span class="row-title">' + esc(bf.name) + '</span><span class="row-sub">' + esc(FRUIT[k3][1].split(',')[0].replace(/^./, function (c) { return c.toUpperCase(); })) + ' at ' + (isGymDay(k3) ? '10:10' : '11:20') + ', ' + bf.kcal + ' kcal breakfast</span></span>' +
+        '<span class="row-main"><span class="eyebrow' + (k3 === di ? ' l-money' : '') + '">' + DAYS[k3] + (k3 === di ? ', today' : '') + '</span><span class="row-title">' + esc(bf.name) + '</span><span class="row-sub">' + esc(FRUIT[k3][1].split(',')[0].replace(/^./, function (c) { return c.toUpperCase(); })) + (k3 === 6 ? ' mid-morning' : ' at ' + yogTime(k3)) + ', ' + bf.kcal + ' kcal breakfast</span></span>' +
         '<span class="chev" aria-hidden="true">' + icon('chev', 18) + '</span></button>';
     }
     var bfCard = '<section class="card"><div class="card-head"><h3 class="heading">Breakfasts this week</h3><span class="caption">Same every week</span></div><div class="list">' + bweek + '</div></section>';
