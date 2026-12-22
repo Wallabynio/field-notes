@@ -456,7 +456,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.16.2';
+  var APP_VERSION = '1.16.3';
   // Five Year Plan (v32): the routine starts Monday 28 December 2026 and the plan runs to Sunday 26 December 2031.
   var PLAN_START = '2026-12-28', PLAN_END = '2031-12-26';
   // Two kinds of day. Walk days (Tue, Thu, Sat, Sun): 4 h 55 normal rate + 1 h home trip. Gym days (Mon, Wed, Fri): 4 h 15 normal rate + 2 h destination trips (to the gym, then home).
@@ -1587,10 +1587,11 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     // Up next: the next three blocks (5-minute breaks left out); the whole day opens on tap
     var upSch = nm >= DAY_END ? schedule(addDays(d, 1)) : sch, from = nm >= DAY_END || nm < DAY_START ? 0 : (cur ? cur[1] : nm);
     var ups = upSch.blocks.filter(function (b) { return b[0] >= from && !(b[2] === 'neutral' && b[1] - b[0] < 10); }).slice(0, 3);
-    var upNext = '<section class="card" aria-label="Up next"><div class="card-head"><h2 class="heading">Up next</h2><button type="button" class="link-btn" data-act="day">Full day</button></div><div>' +
+    var upNext = '<section class="card" aria-label="Up next"><div class="card-head"><h2 class="heading">Up next</h2><span class="caption">' + (nm >= DAY_END ? 'Tomorrow' : DAYS[d.getDay()]) + '</span></div><div>' +
       (ups.length ? ups.map(function (b) { var ar = b[2] === 'commute' ? 'work' : b[2] === 'neutral' ? 'rest' : b[2];
         return '<div class="uprow"><span class="t">' + clock(b[0]) + '</span><span><span class="dot f-' + ar + '" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px"></span>' + esc(b[3]) + '</span><span class="d">' + dur(b[1] - b[0]) + '</span></div>'; }).join('')
-        : '<div class="uprow"><span class="t">10:00</span><span>Sleep</span><span class="d">up at 6:00</span></div>') + '</div></section>';
+        : '<div class="uprow"><span class="t">10:00</span><span>Sleep</span><span class="d">up at 6:00</span></div>') + '</div>' +
+      '<button type="button" class="btn btn-secondary btn-small" data-act="day">' + icon('clock', 18) + 'See your whole day</button></section>';
 
     var ws = weekStart(d), wShifts = inWeek(state.shifts, ws);
     var wDrive = sum(wShifts, driveMin), wEarn = sum(wShifts, function (s) { return s.receipts; });
@@ -1676,10 +1677,11 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
 
   // Full day: the timeline and every block, opened from Up next
   function daySheet() {
-    var d = now(), sch = schedule(d), nm = nowMin(d), dayFrac = clamp((nm - DAY_START) / (DAY_END - DAY_START));
+    var d = now(), nm = nowMin(d), late = nm >= DAY_END; if (late) d = addDays(new Date(d.getFullYear(), d.getMonth(), d.getDate()), 1);
+    var sch = schedule(d), dayFrac = late ? 0 : clamp((nm - DAY_START) / (DAY_END - DAY_START)); if (late) nm = -1;
     var tl = '', legend = { health: 'Exercise', work: 'Driving', money: 'Charge + meals', study: 'Study' };
     sch.blocks.forEach(function (b) { tl += '<div class="f-' + b[2] + '" style="flex:' + (b[1] - b[0]) + '"></div>'; });
-    openSheet('<h2 class="title" id="sheet-title">' + DAYS[d.getDay()] + '</h2>' +
+    openSheet('<h2 class="title" id="sheet-title">' + (late ? 'Tomorrow, ' : 'Today, ') + DAYS[d.getDay()] + '</h2>' +
       '<div class="tl-wrap"><div class="tl" role="img" aria-label="Day timeline, 6:00 am to 10:00 pm">' + tl + '</div>' + (nm >= DAY_START && nm <= DAY_END ? '<div class="tl-now" aria-hidden="true" style="left:' + (dayFrac * 100).toFixed(1) + '%"></div>' : '') + '</div>' +
       '<div class="tl-ends caption"><span>6:00</span><span>' + (nm >= DAY_START && nm <= DAY_END ? 'Now ' + clock(nm) : '') + '</span><span>10:00 pm</span></div>' +
       '<div class="legend-row caption">' + Object.keys(legend).map(function (k) { return '<span><span class="dot f-' + k + '"></span>' + legend[k] + '</span>'; }).join('') + '</div>' +
