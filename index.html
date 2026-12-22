@@ -33,7 +33,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Field Notes — design system v2 "Night Ledger": dark luxury.
    Charcoal ground, graphite surfaces, champagne-gold hairlines, jewel tones per life area.
@@ -105,8 +105,8 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 500; }
 .glow .arc { filter: drop-shadow(0 0 6px var(--glow, rgba(201,169,110,.45))); }
 .ring-c { fill: var(--ink); font-family: var(--font-display); font-weight: 500; }
 .ring-s { fill: var(--ink-muted); font-family: var(--font-sans); font-weight: 400; }
-.intro .arc { animation: draw 1.6s var(--ease) both; }
-.intro .arc:nth-of-type(2n) { animation-delay: .15s; } .intro .arc:nth-of-type(3n) { animation-delay: .3s; }
+.intro .arc { animation: draw .6s var(--ease) both; }
+.intro .arc:nth-of-type(2n) { animation-delay: .06s; } .intro .arc:nth-of-type(3n) { animation-delay: .12s; }
 @keyframes draw { from { stroke-dashoffset: var(--circ); } }
 
 /* bars */
@@ -119,7 +119,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 500; }
 .on-soft.t-work { background: var(--work-track); } .on-soft.t-study { background: var(--study-track); } .on-soft.t-health { background: var(--health-track); } .on-soft.t-money { background: var(--money-track); } .on-soft.t-rest { background: var(--rest-track); }
 .f-work { background: linear-gradient(90deg, #4E6FA6, var(--work)); } .f-study { background: linear-gradient(90deg, #7C62A8, var(--study)); } .f-health { background: linear-gradient(90deg, #3F8466, var(--health)); }
 .f-money { background: linear-gradient(90deg, var(--gold-deep), var(--gold-bright)); } .f-rest { background: var(--rest); } .f-neutral { background: var(--neutral-fill); } .f-commute { background: #3F5578; }
-.intro .fill { animation: grow 1.2s var(--ease) both; } @keyframes grow { from { width: 0; } }
+.intro .fill { animation: grow .6s var(--ease) both; } @keyframes grow { from { width: 0; } }
 .segs { display: grid; gap: 4px; }
 .seg { height: 6px; border-radius: 999px; }
 
@@ -329,6 +329,94 @@ svg circle[stroke^="var(--"][stroke$="-soft)"], svg circle[stroke^="var(--"][str
 
 input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .hero-img img.loaded { opacity: var(--hero-photo); } }
+/* ---------- 1.16: design refresh (23 Dec 2026) ----------
+   Today takes the one action that fits now; the area tabs hold the detail. Photo on Today only, as a narrow band.
+   Collapsing large titles, real Inter 700, quicker motion, two-height sheets, swipe to delete, tabular figures. */
+body { font-variant-numeric: tabular-nums; }
+main { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+.today-head { position: relative; margin: 0 -18px 2px; }
+.band { height: calc(var(--band-h, 112px) + env(safe-area-inset-top)); position: relative; overflow: hidden; background: var(--hero-fallback); }
+.band img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .6s var(--ease); }
+.band img.loaded { opacity: 1; }
+.band::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.30), rgba(0,0,0,0) 45%, var(--ground) 100%); }
+.head-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 2px 18px 0; }
+.head-date { font-size: 13px; font-weight: 600; color: var(--gold-bright); display: block; }
+.head-title { font-size: 28px; line-height: 32px; font-weight: 700; letter-spacing: -.025em; margin: 2px 0 0; }
+.icon-btn { width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--raised); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+.ptitle { padding: calc(20px + env(safe-area-inset-top)) 0 2px; display: flex; flex-direction: column; gap: 4px; }
+.ptitle h1 { font-size: 34px; line-height: 38px; font-weight: 700; letter-spacing: -.025em; }
+.ptitle p { margin: 0; font-size: 14px; color: var(--ink-muted); max-width: 42ch; }
+.minibar { position: fixed; top: 0; left: 0; right: 0; z-index: 6; padding-top: env(safe-area-inset-top); background: var(--nav-bg); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); border-bottom: 1px solid var(--line); transform: translateY(-100%); transition: transform .22s var(--ease); pointer-events: none; }
+.minibar span { display: block; max-width: 480px; margin: 0 auto; text-align: center; font-size: 16px; font-weight: 700; line-height: 44px; }
+body.scrolled .minibar { transform: none; }
+.now-left { font-size: 13px; font-weight: 600; }
+.btn-now { width: 100%; }
+.minirings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.minirings > button { display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: none; padding: 0; color: inherit; cursor: pointer; font: inherit; }
+.minirings strong { font-size: 13px; font-weight: 600; }
+.minirings span { font-size: 11.5px; color: var(--ink-muted); }
+.uprow { display: grid; grid-template-columns: 58px 1fr auto; gap: 10px; align-items: center; font-size: 14px; padding: 8px 0; border-top: 1px solid var(--line); }
+.uprow:first-child { border-top: none; }
+.uprow .t { color: var(--ink-muted); font-size: 13px; }
+.uprow .d { color: var(--ink-faint); font-size: 12.5px; }
+.oneline { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--surface); border: none; border-radius: 20px; padding: 14px 16px; color: var(--ink); cursor: pointer; font: inherit; }
+.oneline .ol-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.oneline .ol-title { font-size: 15px; font-weight: 600; }
+.oneline .ol-sub { font-size: 13px; color: var(--ink-muted); }
+.oneline .ol-chev { color: var(--ink-faint); display: flex; }
+:root[data-skin="pulse"][data-theme="light"] .oneline { box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+.crow { display: grid; grid-template-columns: 10px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border: none; border-top: 1px solid var(--line); background: none; width: 100%; text-align: left; color: inherit; cursor: pointer; font: inherit; }
+.crow:first-child { border-top: none; }
+.crow .dot { width: 8px; height: 8px; border-radius: 50%; }
+.crow .c-title { font-size: 14px; font-weight: 600; display: block; }
+.crow .c-sub { font-size: 12.5px; color: var(--ink-muted); display: block; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.crow .c-when { font-size: 12.5px; color: var(--ink-muted); white-space: nowrap; align-self: start; padding-top: 1px; }
+.crow.urgent .c-when { color: var(--gold-bright); font-weight: 600; }
+.crow.urgent .dot { background: var(--gold) !important; box-shadow: 0 0 0 3px var(--gold-soft); }
+.fab { position: fixed; z-index: 7; right: max(16px, calc(50% - 224px)); bottom: calc(86px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; border: none; background: var(--gold); color: #1A1200; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px -8px rgba(0,0,0,.6); cursor: pointer; transition: transform .15s var(--ease); }
+.fab:active { transform: scale(.94); }
+.fab svg { stroke-width: 2.2; }
+body.has-live .fab { bottom: calc(146px + env(safe-area-inset-bottom)); }
+body.no-app .fab, body.no-app .livebar, body.no-app .minibar { display: none !important; }
+.livebar { position: fixed; z-index: 6; left: 0; right: 0; bottom: calc(80px + env(safe-area-inset-bottom)); padding: 0 12px; display: none; }
+body.has-live .livebar { display: block; }
+.livebar-in { max-width: 456px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 16px; background: var(--raised); box-shadow: 0 8px 24px -10px rgba(0,0,0,.6); }
+.lb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--health); animation: pulse 1.6s ease-in-out infinite; flex-shrink: 0; }
+.lb-text { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-text span { font-weight: 500; color: var(--ink-muted); }
+.livebar button { min-height: 36px; padding: 0 14px; border-radius: 11px; border: none; background: var(--gold); color: #1A1200; font-weight: 700; cursor: pointer; font: inherit; font-weight: 700; }
+@keyframes pulse { 50% { opacity: .35; } }
+body.has-live main { padding-bottom: calc(210px + env(safe-area-inset-bottom)); }
+.qgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.qgrid button { min-height: 66px; border-radius: 16px; border: none; background: var(--raised); color: var(--ink); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.qgrid button small { font-weight: 500; font-size: 12px; color: var(--ink-muted); }
+.sheet.half { max-height: 60%; }
+.grab { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--hair); border: none; padding: 0; margin: -14px 0 -6px; cursor: pointer; flex-shrink: 0; }
+.sheet-scrim.open .sheet { animation: rise .45s cubic-bezier(.22, 1.2, .36, 1); }
+details.more > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::after { content: "Details"; flex-shrink: 0; font-weight: 500; font-size: 13px; color: var(--ink-muted); }
+details.more[open] > summary::after { content: "Hide"; }
+details.more[open] { display: flex; flex-direction: column; gap: 12px; }
+.headline { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.track { position: relative; }
+.tabs.sticky { position: sticky; top: calc(52px + env(safe-area-inset-top)); z-index: 4; }
+.avgmark { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); opacity: .55; }
+.avg-note { font-size: 12.5px; color: var(--ink-muted); margin-top: -4px; }
+.spark { width: 100%; height: 48px; display: block; overflow: visible; }
+.spark-cap { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-faint); margin-top: -4px; }
+@media (hover: none) { .row > .link-btn[data-act="del"] { display: none; } .row.swiped > .link-btn[data-act="del"] { display: inline-flex; color: #fff; background: #E5484D; border-radius: 10px; padding: 6px 12px; text-decoration: none; } }
+.cook { position: fixed; inset: 0; z-index: 20; background: var(--ground); display: none; flex-direction: column; padding: calc(16px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom)); gap: 18px; max-width: 480px; margin: 0 auto; }
+.cook.open { display: flex; animation: fade .2s var(--ease); }
+.cook-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cook-step { flex: 1; display: flex; flex-direction: column; gap: 22px; justify-content: center; cursor: pointer; min-height: 0; overflow-y: auto; }
+.cook-step p { margin: 0; font-size: 26px; line-height: 34px; font-weight: 600; letter-spacing: -.01em; }
+.cook-ingr { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 17px; }
+.cook-ingr .q { color: var(--gold-bright); font-weight: 600; text-align: right; }
+.cook-timer { font-size: 48px; font-weight: 700; letter-spacing: -.02em; }
+.cook-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cook-dots { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; } .cook-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--hair); } .cook-dots i.on { background: var(--gold); }
+@media (prefers-reduced-motion: reduce) { .lb-dot { animation: none; } }
 </style>
 </head>
 <body>
@@ -348,7 +436,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   <main id="view" class="app-main" aria-live="polite"></main>
 </div>
 
+<div class="minibar" id="minibar" aria-hidden="true"><span></span></div>
+<div class="livebar" id="livebar"></div>
+<button type="button" class="fab" id="fab" data-act="quick" aria-label="Log something"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <nav class="nav" aria-label="Main"><div class="nav-inner" id="nav"></div></nav>
+<div class="cook" id="cook" role="dialog" aria-modal="true" aria-label="Cooking mode"></div>
 
 <div class="sheet-scrim" id="sheet-scrim">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet"></div>
@@ -360,7 +452,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.15.0';
+  var APP_VERSION = '1.16.0';
   // Five Year Plan (v32): the routine starts Monday 28 December 2026 and the plan runs to Sunday 26 December 2031.
   var PLAN_START = '2026-12-28', PLAN_END = '2031-12-26';
   // Two kinds of day. Walk days (Tue, Thu, Sat, Sun): 4 h 55 normal rate + 1 h home trip. Gym days (Mon, Wed, Fri): 4 h 15 normal rate + 2 h destination trips (to the gym, then home).
@@ -843,7 +935,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   function showLogin(show) {
     document.getElementById('login').hidden = !show;
     document.getElementById('view').hidden = show;
-    document.querySelector('.nav').style.display = show ? 'none' : '';
+    document.querySelector('.nav').style.display = show ? 'none' : ''; document.body.classList.toggle('no-app', !!show);
   }
 
   // Picks that follow the account: the daily-target step, the theme and the shopping-list ticks.
@@ -1023,6 +1115,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z"/>',
     wallet: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16" height="11" rx="2"/><path d="M15.5 13.5h1.5"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    stop: '<rect x="7" y="7" width="10" height="10" rx="2"/>',
     chev: '<path d="M9.5 6l6 6-6 6"/>',
     bag: '<path d="M5.5 8.5h13l-1 11h-11Z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/>',
     dumbbell: '<path d="M7.5 12h9"/><rect x="4.5" y="8" width="3" height="8" rx="1"/><rect x="16.5" y="8" width="3" height="8" rx="1"/><path d="M2.5 10.5v3M21.5 10.5v3"/>',
@@ -1097,9 +1192,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   }
 
   function hero(k, title, sub, opts) {
-    opts = opts || {}; var u = photoUrl(k, 1000), d = now();
-    return '<header class="hero' + (opts.tall ? ' tall' : '') + '"><div class="hero-img" aria-hidden="true">' + (u ? '<img src="' + u + '" alt=""' + (loadedImgs[u] ? ' class="loaded"' : ' onload="fnImgLoaded(this)"') + '>' : '') + '</div>' +
-      '<span class="hero-date">' + longDate(d) + ', ' + clockAp(nowMin(d)) + '</span><h1 class="hero-title">' + esc(title) + '</h1>' + (sub ? '<p class="hero-sub" style="margin-bottom:0">' + esc(sub) + '</p>' : '') + '</header>';
+    var d = now();
+    if (k === 'today') {
+      var u = photoUrl('today', 1000);
+      return '<header class="today-head"><div class="band" aria-hidden="true">' + (u ? '<img src="' + u + '" alt=""' + (loadedImgs[u] ? ' class="loaded"' : ' onload="fnImgLoaded(this)"') + '>' : '') + '</div>' +
+        '<div class="head-row"><div><span class="head-date">' + longDate(d) + ', ' + clockAp(nowMin(d)) + '</span><h1 class="head-title">' + esc(title) + '</h1></div>' +
+        '<button type="button" class="icon-btn" data-act="settings" aria-label="Settings">' + icon('gear', 20) + '</button></div></header>';
+    }
+    return '<header class="ptitle"><h1>' + esc(title) + '</h1>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + '</header>';
   }
 
   /* ---------------- views ---------------- */
@@ -1461,69 +1561,249 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var cur = null, next = null;
     sch.blocks.forEach(function (b) { if (nm >= b[0] && nm < b[1]) cur = b; if (!next && b[0] > nm) next = b; });
 
-    var rings = '<section class="card" aria-label="Today"><div class="ringstack">' +
-      ringStack([{ area: 'work', value: sch.driveTarget ? todayDrive / sch.driveTarget : 0 }, { area: 'study', value: studyToday / sch.studyTarget }, { area: 'health', value: exDone ? 1 : 0 }],
-        Math.round(dayFrac * 100) + '%', 'of day',
-        'Today: driving ' + hm(todayDrive) + ' of ' + hm(sch.driveTarget) + ', study ' + hm(studyToday) + ' of ' + hm(sch.studyTarget) + ', exercise ' + (exDone ? 'done' : 'not yet')) +
-      '<div class="legend">' + figure('work', 'Work', hm(todayDrive) + ' / ' + hm(sch.driveTarget)) + figure('study', 'Study', hm(studyToday) + ' / ' + hm(sch.studyTarget)) +
-      figure('health', 'Exercise', exDone ? (doc.exercise === 'gym' ? 'Gym · done' : 'Walk · done') : 'Not yet') + '</div></div></section>';
+    var rings = '<section class="card" aria-label="Today so far"><div class="minirings">' +
+      '<button type="button" data-act="tab" data-v="work">' + ring(sch.driveTarget ? todayDrive / sch.driveTarget : 0, 'work', hm(todayDrive), 'of ' + hm(sch.driveTarget), false, 'Driving today ' + hm(todayDrive) + ' of ' + hm(sch.driveTarget)) + '<strong>Driving</strong></button>' +
+      '<button type="button" data-act="tab" data-v="study">' + ring(studyToday / sch.studyTarget, 'study', hm(studyToday), 'of ' + hm(sch.studyTarget), false, 'Study today ' + hm(studyToday) + ' of ' + hm(sch.studyTarget)) + '<strong>Study</strong></button>' +
+      '<button type="button" data-act="tab" data-v="health">' + ring(exDone || keptDay(d) ? 1 : 0, 'health', exDone || keptDay(d) ? 'Done' : 'Not yet', exDone === 'gym' ? 'gym' : exDone ? 'walk' : '', false, 'Exercise today: ' + (exDone || keptDay(d) ? 'done' : 'not yet')) + '<strong>Exercise</strong></button></div></section>';
 
     var nowCard;
     if (cur) {
       var area = cur[2] === 'commute' ? 'work' : (cur[2] === 'neutral' ? 'rest' : cur[2]);
       var left = cur[1] - nm, frac = (nm - cur[0]) / (cur[1] - cur[0]);
-      var nk = blockIllo(cur[3]);
-      nowCard = '<section class="card a-' + area + ' has-illo" aria-label="Now">' + (nk ? illo(nk, 'corner') : '') + '<div class="card-head"><span class="eyebrow l-' + area + '">Now · ' + clock(cur[0]) + ' – ' + clock(cur[1]) + '</span><span class="eyebrow l-' + area + '" style="text-transform:none;font-size:13px">' + hm(left).replace(/^0:/, '') + (left < 60 ? ' min' : ' h') + ' left</span></div>' +
+      var nk = blockIllo(cur[3]), btn = nowAction(d, cur);
+      nowCard = '<section class="card a-' + area + ' has-illo" aria-label="Now">' + (nk ? illo(nk, 'corner') : '') + '<div class="card-head"><span class="eyebrow l-' + area + '">Now · ' + clock(cur[0]) + ' – ' + clock(cur[1]) + '</span><span class="now-left l-' + area + '">' + (left < 60 ? left + ' min' : hm(left) + ' h') + ' left</span></div>' +
         '<span class="title">' + esc(cur[3]) + '</span>' + bar(area, frac, '', '', { lg: true, onSoft: true }) +
-        (next ? '<span class="body" style="color:var(--ink)">Next: ' + esc(next[3].toLowerCase()) + ' at ' + clock(next[0]) + '</span>' : '<span class="body" style="color:var(--ink)">Next: sleep at 10:00 pm</span>') + '</section>';
+        (next ? '<span class="body" style="color:var(--ink)">Next: ' + esc(next[3].toLowerCase()) + ' at ' + clock(next[0]) + '</span>' : '<span class="body" style="color:var(--ink)">Next: sleep at 10:00 pm</span>') + btn + '</section>';
     } else {
       var asleep = nm >= DAY_END || nm < DAY_START;
       var morning = nm >= DAY_END ? schedule(addDays(d, 1)) : sch;
       nowCard = '<section class="card a-rest has-illo" aria-label="Now">' + illo('sleep', 'corner') + '<span class="eyebrow l-rest">Now · 10:00 pm – 6:00 am</span><span class="title">' + (asleep ? 'Sleep' : 'Rest') + '</span><span class="body" style="color:var(--ink)">Next: up at 6:00 am, then ' + ((morning.gym ? (morning.backup ? 'backup cardio' : 'the gym') : 'the Homebush Bay walk') + ' at 6:15, then ' + (morning.study ? 'a study day' : 'driving from 8:15')) + '</span></section>';
     }
 
-    var tl = '', legend = { health: 'Exercise', work: 'Driving', money: 'Charge + meals', study: 'Study' };
-    sch.blocks.forEach(function (b) { tl += '<div class="f-' + b[2] + '" style="flex:' + (b[1] - b[0]) + '"></div>'; });
-    var timeline = '<section aria-label="Your day" style="display:flex;flex-direction:column;gap:8px"><div class="card-head"><h2 class="heading">Your day</h2><span class="caption">6:00 am – 10:00 pm</span></div>' +
-      '<div class="tl-wrap"><div class="tl" role="img" aria-label="' + (sch.study ? 'Day timeline: a study day with no driving' : sch.same ? 'Day timeline: ' + (sch.gym ? 'the gym' : 'bay walk') + ' from 6:15, driving 8:15 am to ' + clockAp(sch.homeBy) + ' with lunch at 11:20, an hour of study while charging, free time from 4:00, dinner at 5:00, study in the evening' : sch.gym ? 'Day timeline: driving from ' + clockAp(sch.driveStart) + ', the gym and lunch at midday, home by ' + clockAp(sch.homeBy) + ', study in the evening' : 'Day timeline: bay walk from 6:10, driving ' + clockAp(sch.driveStart) + ' to ' + clockAp(sch.homeBy) + ' with a midday charging stop, study in the evening') + '">' + tl + '</div>' +
-      (nm >= DAY_START && nm <= DAY_END ? '<div class="tl-now" aria-hidden="true" style="left:' + (dayFrac * 100).toFixed(1) + '%"></div>' : '') + '</div>' +
-      '<div class="tl-ends caption"><span>6:00</span><span>' + (nm >= DAY_START && nm <= DAY_END ? 'Now ' + clock(nm) : '') + '</span><span>10:00 pm</span></div>' +
-      '<div class="legend-row caption">' + Object.keys(legend).map(function (k) { return '<span><span class="dot f-' + k + '"></span>' + legend[k] + '</span>'; }).join('') + '</div></section>';
+    // Up next: the next three blocks (5-minute breaks left out); the whole day opens on tap
+    var upSch = nm >= DAY_END ? schedule(addDays(d, 1)) : sch, from = nm >= DAY_END || nm < DAY_START ? 0 : (cur ? cur[1] : nm);
+    var ups = upSch.blocks.filter(function (b) { return b[0] >= from && !(b[2] === 'neutral' && b[1] - b[0] < 10); }).slice(0, 3);
+    var upNext = '<section class="card" aria-label="Up next"><div class="card-head"><h2 class="heading">Up next</h2><button type="button" class="link-btn" data-act="day">Full day</button></div><div>' +
+      (ups.length ? ups.map(function (b) { var ar = b[2] === 'commute' ? 'work' : b[2] === 'neutral' ? 'rest' : b[2];
+        return '<div class="uprow"><span class="t">' + clock(b[0]) + '</span><span><span class="dot f-' + ar + '" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px"></span>' + esc(b[3]) + '</span><span class="d">' + dur(b[1] - b[0]) + '</span></div>'; }).join('')
+        : '<div class="uprow"><span class="t">10:00</span><span>Sleep</span><span class="d">up at 6:00</span></div>') + '</div></section>';
 
     var ws = weekStart(d), wShifts = inWeek(state.shifts, ws);
     var wDrive = sum(wShifts, driveMin), wEarn = sum(wShifts, function (s) { return s.receipts; });
     var wStudy = 0, wEx = 0, dayIdx = (d.getDay() + 6) % 7 + 1;
-    for (var i = 0; i < 7; i++) { var k = ymd(addDays(ws, i)); var dd = dayDoc(k); wStudy += Number(dd.studyMin) || 0; if (dd.exercise) wEx++; }
+    for (var i = 0; i < 7; i++) { var k = ymd(addDays(ws, i)); var dd = dayDoc(k); wStudy += Number(dd.studyMin) || 0; if (keptDay(addDays(ws, i))) wEx++; }
     var todayEarn = sum(shiftsOn(key), function (s) { return s.receipts; });
-    var week = '<section class="card" aria-label="This week"><div class="card-head"><h2 class="heading">This week</h2><span class="caption">Day ' + dayIdx + ' of 7</span></div>' +
-      bar('work', wDrive / weekDriveMin(d), 'Driving', hm(wDrive) + ' / ' + hm(weekDriveMin(d))) +
-      bar('study', wStudy / weekStudyMin(d), 'Study', hm(wStudy) + ' / ' + hm(weekStudyMin(d))) +
-      segBar('health', 7, wEx, 'Exercise') +
-      bar('money', wEarn / weekTarget(d), 'Earnings', money(wEarn) + ' / ' + money(weekTarget(d))) + '</section>';
+    var weekLine = '<button type="button" class="oneline" data-act="week" aria-label="This week, open details"><span class="ol-main"><span class="ol-title">This week · day ' + dayIdx + ' of 7</span>' +
+      '<span class="ol-sub">Driving ' + Math.round(clamp(wDrive / weekDriveMin(d)) * 100) + '%, study ' + Math.round(clamp(wStudy / weekStudyMin(d)) * 100) + '%, exercise ' + wEx + ' of 7</span></span><span class="ol-chev">' + icon('chev', 18) + '</span></button>';
+    var lw = liveWeek(d);
+    var moneyLine = '<button type="button" class="oneline" data-act="money-today" aria-label="Money today, open details"><span class="ol-main"><span class="ol-title">' + (dayTarget(d) ? money(todayEarn) + ' of ' + money(dayTarget(d)) + ' today' : 'No driving today') + '</span>' +
+      '<span class="ol-sub">Week: ' + money(lw.earn) + ' of ' + money(weekTarget(d)) + ' · break-even ' + money(lw.breakEven) + '</span></span><span class="ol-chev">' + icon('chev', 18) + '</span></button>';
 
-    var taxKey = 'w' + ymd(ws), taxDone = Number((state.tax[taxKey] || {}).amount) || 0, wr = weekReserve(ws);
-    var taxGoal = wr.days ? wr.target : taxPlan(d);
-    var moneyCard = '<section class="card a-money" aria-label="Money"><span class="eyebrow l-money">Today · earnings after fees</span>' +
+    return hero('today', (d.getHours() < 12 ? 'Good morning' : d.getHours() < 17 ? 'Good afternoon' : 'Good evening') + ', Istvan', '') + notice() + nowCard + rings + upNext + comingUpCard(d) + weekLine + moneyLine;
+  }
+
+  // The one action that fits the block you are in (design principle 4: Today takes the one action that fits now).
+  function nowAction(d, cur) {
+    var key = ymd(d), name = cur[3], st = activeStint(), wk = walkStart(), di = d.getDay(), sch = schedule(d);
+    function b(act, v, label, ic, extra) { return '<button type="button" class="btn btn-primary btn-now" data-act="' + act + '"' + (v != null ? ' data-v="' + esc(v) + '"' : '') + (extra || '') + '>' + (ic ? icon(ic, 20) : '') + esc(label) + '</button>'; }
+    if (cur[2] === 'work' || cur[2] === 'commute') {
+      if (st) return name === 'Homeward driving' && st.kind === 'uber' ? b('stint-stop', 'homeward', 'Switch to the destination trip', 'route') : b('stint-stop', null, 'Stop: ' + KIND_LABEL[st.kind].toLowerCase(), 'stop');
+      return name === 'Homeward driving' ? b('stint-start', 'homeward', 'Start the destination trip', 'route') : b('stint-start', 'uber', 'Start driving', 'car');
+    }
+    if (name === 'Charge the car and study') return chargesIn(key, ymd(addDays(d, 1))).length ? b('study', cur[1] - cur[0], 'Add ' + dur(cur[1] - cur[0]) + ' of study', 'book') : b('charge', null, 'Log the charge', 'bolt');
+    if (cur[2] === 'study') return b('study', cur[1] - cur[0], 'Add ' + dur(cur[1] - cur[0]) + ' of study', 'book');
+    if (cur[2] === 'health') {
+      if (sch.gym) return b('gym-log', workoutFor(d) || 'C', sch.backup ? 'Log the backup cardio' : 'Log workout ' + (workoutFor(d) || 'A'), 'dumbbell');
+      return wk ? b('walk-stop', null, 'Finish the walk', 'stop') : b('walk-start', null, 'Start the walk timer', 'walk');
+    }
+    if (name === 'Lunch') return b('recipe', null, 'Lunch: ' + mealsFor(d).lunch.name, 'cup', ' data-k="d' + ((di + 6) % 7) + '"');
+    if (/dinner/.test(name)) return b('recipe', null, (/^Cook/.test(name) ? 'Cook: ' : 'Reheat: ') + mealsFor(d).dinner.name, 'pan', ' data-k="d' + di + '"');
+    if (/^Breakfast/.test(name)) return b('recipe', null, 'Breakfast: ' + mealsFor(d).breakfast.name, 'cup', ' data-k="b' + di + '"');
+    if (name === 'Wake up' && di === 0) return b('weigh', null, 'Sunday weigh-in', 'scale');
+    return '';
+  }
+
+  // 6. Kept days: exercise ticked, a gym or backup session logged, or a walk logged (backup days count as kept, not missed)
+  function keptDay(dt) {
+    var k = ymd(dt); if (dayDoc(k).exercise) return true;
+    if (gymSummary(k)) return true;
+    return (state.walks || []).some(function (w) { return w.date === k; });
+  }
+
+  // 2. Coming up: one list for the next 14 days, urgent first (it replaces the alert cards).
+  var CU = [];
+  function cuWhen(due, key) { var n = daysBetween(key, due); return n < 0 ? (-n) + ' day' + (n === -1 ? '' : 's') + ' late' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : shortDate(due); }
+  function comingUp(d) {
+    var key = ymd(d), out = [], tom = nowMin(d) >= 1200;
+    ACCOUNTS.forEach(function (a) { var bal = balance(a[0]); if (bal != null && bal < 0) out.push({ u: 1, k: key, when: 'Now', area: 'money', r: 0, title: a[1] + ' is in the red', sub: '−' + money(-bal, true) + ' in the account', act: 'tab', v: 'money' }); });
+    var bk = backupCard(d); if (bk) out.push({ u: tom ? 0 : 1, k: tom ? ymd(addDays(d, 1)) : key, when: tom ? 'Tomorrow' : 'Today', area: 'health', r: 0, title: backupOn(tom ? addDays(d, 1) : d) ? 'Backup day: cardio at the gym' : 'Rain, heat or sore knees?', sub: 'Swap the bay walk for 55 minutes of cardio at the gym', html: bk });
+    if (lighterDay(d)) out.push({ u: 1, k: ymd(addDays(d, 1)), when: 'Tomorrow', area: 'rest', r: 0, title: 'Take it easier tomorrow', sub: 'Two of your last three check-ins were low.', html: '<h2 class="title" id="sheet-title">Take it easier tomorrow</h2><p class="body" style="margin:0">Two of your last three check-ins were low. ' + lightDay(d) + '</p>' });
+    var sch = schedule(d); if (sch.study) out.push({ u: 0, k: key, when: 'Today', area: 'study', r: 0, title: 'Study day', sub: 'No driving today. The timetable is a draft until the full-time week is set.' });
+    var tr = stepTrigger(d); if (tr) out.push({ u: 1, k: key, when: 'Now', area: 'money', r: 0, title: 'You can lower the daily target', sub: tr.text, html: triggerCard(d) });
+    var won = roundWon(); if (won && !stipendCfg()) out.push({ u: 1, k: key, when: 'Now', area: 'study', r: 0, title: 'Scholarship offered', sub: 'Set up the stipend phase so the week follows it.', act: 'stipend' });
+    var c = carState(), pre = HANDOVER.filter(function (h) { return h[1] === 'before' && !c.t[h[0]]; }).length;
+    if (key >= '2027-11-01' && key < '2027-12-20' && pre) out.push({ u: daysBetween(key, '2027-12-20') <= 14 ? 1 : 0, k: '2027-12-20', when: cuWhen('2027-12-20', key), area: 'money', title: 'Car handover: ' + pre + ' step' + (pre === 1 ? '' : 's') + ' left', sub: 'Splend ends 20 December; insurance and the green slip start that day', act: 'handover' });
+    billsDue(key, 14).forEach(function (bl) { out.push({ u: daysBetween(key, bl.nextDue) <= 3 ? 1 : 0, k: bl.nextDue, when: cuWhen(bl.nextDue, key), area: 'money', title: bl.name, sub: money(bl.amount, true) + ' · ' + dueLabel(bl.nextDue, key), act: 'bill-pay', id: bl.id }); });
+    (state.assessments || []).forEach(function (as) { if (!as.due || as.status === 'submitted' || as.status === 'marked' || daysBetween(key, as.due) > 14 || daysBetween(key, as.due) < -14) return;
+      out.push({ u: daysBetween(key, as.due) <= 3 ? 1 : 0, k: as.due, when: cuWhen(as.due, key), area: 'study', title: as.code + ' · ' + as.name, sub: (as.weight ? as.weight + '% · ' : '') + (as.status === 'doing' ? 'in progress' : 'not started'), act: 'assess', id: as.id }); });
+    openTodos(key).forEach(function (t) { if (!t[1] || daysBetween(key, t[1]) > 14) return;
+      out.push({ u: daysBetween(key, t[1]) <= 3 ? 1 : 0, k: t[1], when: cuWhen(t[1], key), area: t[5] || 'rest', title: t[3], sub: t[4] || t[2] || '', act: 'todos' }); });
+    out.sort(function (x, y) { return (x.r === 0 ? 0 : 1) - (y.r === 0 ? 0 : 1) || y.u - x.u || (x.k < y.k ? -1 : x.k > y.k ? 1 : 0); });
+    CU = out; return out;
+  }
+  function cuRow(o, i) {
+    return '<button type="button" class="crow' + (o.u ? ' urgent' : '') + '" data-act="' + (o.act || 'cu') + '" data-v="' + esc(o.v != null ? o.v : i) + '"' + (o.id ? ' data-id="' + esc(o.id) + '"' : '') + '>' +
+      '<span class="dot f-' + o.area + '"></span><span style="min-width:0"><span class="c-title">' + esc(o.title) + '</span>' + (o.sub ? '<span class="c-sub">' + esc(o.sub) + '</span>' : '') + '</span><span class="c-when">' + esc(o.when) + '</span></button>';
+  }
+  function comingUpCard(d) {
+    var list = comingUp(d);
+    return '<section class="card" aria-label="Coming up"><div class="card-head"><h2 class="heading">Coming up</h2><span class="caption">Next 14 days</span></div>' +
+      (list.length ? '<div>' + list.slice(0, 5).map(cuRow).join('') + '</div>' : '<span class="body">Nothing needs you in the next two weeks.</span>') +
+      '<div class="btn-row">' + (list.length > 5 ? '<button type="button" class="btn btn-secondary btn-small" data-act="cu-all">See all ' + list.length + '</button>' : '') + '<button type="button" class="btn btn-secondary btn-small" data-act="todos">All plan to-dos</button></div></section>';
+  }
+  function cuSheet(i) {
+    var o = CU[i]; if (!o) return;
+    openSheet((o.html ? o.html.replace(/^<section class="card[^"]*"[^>]*>/, '<div style="display:flex;flex-direction:column;gap:14px">').replace(/<\/section>$/, '</div>') : '<h2 class="title" id="sheet-title">' + esc(o.title) + '</h2><p class="body" style="margin:0">' + esc(o.sub) + '</p>') +
+      '<button type="button" class="btn btn-secondary" data-act="close">Close</button>', true);
+  }
+  function cuAllSheet() {
+    openSheet('<h2 class="title" id="sheet-title">Coming up</h2><p class="body" style="margin:0">Everything for the next 14 days, the most urgent first.</p><div>' + CU.map(cuRow).join('') + '</div><button type="button" class="btn btn-secondary" data-act="close">Close</button>');
+  }
+
+  // Full day: the timeline and every block, opened from Up next
+  function daySheet() {
+    var d = now(), sch = schedule(d), nm = nowMin(d), dayFrac = clamp((nm - DAY_START) / (DAY_END - DAY_START));
+    var tl = '', legend = { health: 'Exercise', work: 'Driving', money: 'Charge + meals', study: 'Study' };
+    sch.blocks.forEach(function (b) { tl += '<div class="f-' + b[2] + '" style="flex:' + (b[1] - b[0]) + '"></div>'; });
+    openSheet('<h2 class="title" id="sheet-title">' + DAYS[d.getDay()] + '</h2>' +
+      '<div class="tl-wrap"><div class="tl" role="img" aria-label="Day timeline, 6:00 am to 10:00 pm">' + tl + '</div>' + (nm >= DAY_START && nm <= DAY_END ? '<div class="tl-now" aria-hidden="true" style="left:' + (dayFrac * 100).toFixed(1) + '%"></div>' : '') + '</div>' +
+      '<div class="tl-ends caption"><span>6:00</span><span>' + (nm >= DAY_START && nm <= DAY_END ? 'Now ' + clock(nm) : '') + '</span><span>10:00 pm</span></div>' +
+      '<div class="legend-row caption">' + Object.keys(legend).map(function (k) { return '<span><span class="dot f-' + k + '"></span>' + legend[k] + '</span>'; }).join('') + '</div>' +
+      agenda(d) + '<button type="button" class="btn btn-secondary" data-act="close">Close</button>');
+  }
+
+  // 6. Your own average: what you had done by this day of the week, over the last 4 weeks that have entries
+  function weekSoFar(ws, upto, f) { var t = 0; for (var i = 0; i < upto; i++) t += f(addDays(ws, i)); return t; }
+  function avg4(d, f) {
+    var ws = weekStart(d), upto = (d.getDay() + 6) % 7 + 1, vals = [];
+    for (var w = 1; w <= 4; w++) { var pws = addDays(ws, -7 * w); if (ymd(pws) < ymd(addDays(parseYmd(PLAN_START), -28))) break; var v = weekSoFar(pws, upto, f); if (v > 0) vals.push(v); }
+    return vals.length ? { v: sum(vals, function (x) { return x; }) / vals.length, n: vals.length } : null;
+  }
+  function avgBar(area, value, goal, label, text, av) {
+    var h = bar(area, goal ? value / goal : 0, label, text);
+    if (!av || !goal) return h;
+    var pos = (clamp(av.v / goal) * 100).toFixed(1);
+    return h.replace(/(<div class="track[^>]*>)/, '$1<span class="avgmark" style="left:' + pos + '%" aria-hidden="true"></span>');
+  }
+  function weekSheet() {
+    var d = now(), ws = weekStart(d), wShifts = inWeek(state.shifts, ws), dayIdx = (d.getDay() + 6) % 7 + 1;
+    var wDrive = sum(wShifts, driveMin), wEarn = sum(wShifts, function (s) { return s.receipts; }), wStudy = 0, wEx = 0;
+    for (var i = 0; i < 7; i++) { var dt = addDays(ws, i); wStudy += Number(dayDoc(ymd(dt)).studyMin) || 0; if (keptDay(dt)) wEx++; }
+    var aDrive = avg4(d, function (x) { return sum(shiftsOn(ymd(x)), driveMin); }), aStudy = avg4(d, function (x) { return Number(dayDoc(ymd(x)).studyMin) || 0; }), aEarn = avg4(d, function (x) { return sum(shiftsOn(ymd(x)), function (s) { return s.receipts; }); });
+    function cmp(v, a, f) { if (!a) return ''; var dlt = v - a.v; return Math.abs(dlt) < 0.5 ? 'the same as usual' : f(Math.abs(dlt)) + (dlt > 0 ? ' above' : ' below') + ' your usual ' + DAYS[d.getDay()]; }
+    var notes = [aEarn ? 'Earnings: ' + cmp(wEarn, aEarn, function (x) { return money(x); }) : '', aDrive ? 'Driving: ' + cmp(wDrive, aDrive, hm) : '', aStudy ? 'Study: ' + cmp(wStudy, aStudy, hm) : ''].filter(Boolean);
+    openSheet('<h2 class="title" id="sheet-title">This week</h2><span class="caption">Day ' + dayIdx + ' of 7 · Mon ' + ws.getDate() + ' ' + MONTHS[ws.getMonth()].slice(0, 3) + '</span>' +
+      avgBar('work', wDrive, weekDriveMin(d), 'Driving', hm(wDrive) + ' / ' + hm(weekDriveMin(d)), aDrive) +
+      avgBar('study', wStudy, weekStudyMin(d), 'Study', hm(wStudy) + ' / ' + hm(weekStudyMin(d)), aStudy) +
+      segBar('health', 7, wEx, 'Exercise, days kept') +
+      avgBar('money', wEarn, weekTarget(d), 'Earnings', money(wEarn) + ' / ' + money(weekTarget(d)), aEarn) +
+      (notes.length ? '<p class="avg-note">' + notes.map(esc).join('. ') + '.</p><span class="caption">The thin line on each bar is your own average by ' + DAYS[d.getDay()] + ', over the last ' + Math.max(aEarn ? aEarn.n : 0, aDrive ? aDrive.n : 0, aStudy ? aStudy.n : 0) + ' weeks with entries.</span>' : '<span class="caption">Once you have a week or two of entries, a thin line on each bar shows your own average by this day of the week.</span>') +
+      '<span class="caption">A day counts as kept when you tick exercise, log a gym or backup session, or log a walk.</span>' +
+      '<button type="button" class="btn btn-secondary" data-act="close">Close</button>');
+  }
+  function moneyTodaySheet() {
+    var d = now(), key = ymd(d), ws = weekStart(d), todayEarn = sum(shiftsOn(key), function (s) { return s.receipts; });
+    var taxKey = 'w' + ymd(ws), taxDone = Number((state.tax[taxKey] || {}).amount) || 0, wr = weekReserve(ws), taxGoal = wr.days ? wr.target : taxPlan(d);
+    openSheet('<h2 class="title" id="sheet-title">Money today</h2>' +
       '<span class="fig-lg">' + money(todayEarn, true) + ' <span class="caption">' + (dayTarget(d) ? 'of ' + money(dayTarget(d)) + ' target' : 'no driving today') + '</span></span>' +
-      bar('money', todayEarn / dayTarget(d), '', '', { lg: true, onSoft: true }) +
-      '<span class="caption">' + (!dayTarget(d) ? 'Study day: no driving planned.' : todayEarn >= dayTarget(d) ? 'Target met for today.' : money(dayTarget(d) - todayEarn, true) + ' to today’s target.') + ' Break-even for the week is in the card above.</span>' +
-      '<div style="display:flex;gap:16px;align-items:center">' +
-      ring(taxDone / taxGoal, 'money', 'Tax', Math.round(clamp(taxDone / taxGoal) * 100) + '%', true, 'Tax account: ' + money(taxDone, true) + ' of ' + money(taxGoal, true) + ' set aside this week') +
+      bar('money', todayEarn / dayTarget(d), '', '', { lg: true }) +
+      '<span class="caption">' + (!dayTarget(d) ? 'Study day: no driving planned.' : todayEarn >= dayTarget(d) ? 'Target met for today.' : money(dayTarget(d) - todayEarn, true) + ' to today’s target.') + '</span>' +
+      liveCard(d, true) +
+      '<div style="display:flex;gap:16px;align-items:center">' + ring(taxDone / taxGoal, 'money', 'Tax', Math.round(clamp(taxDone / taxGoal) * 100) + '%', false, 'Tax account: ' + money(taxDone, true) + ' of ' + money(taxGoal, true) + ' set aside this week') +
       '<div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:0"><span class="eyebrow l-money">Tax account · this week</span><span class="fig">' + money(taxDone, true) + ' / ' + money(taxGoal, true) + '</span>' +
-      '<span class="caption">' + (wr.days ? 'Based on ' + wr.days + ' day' + (wr.days === 1 ? '' : 's') + ' logged' : 'Plan figure for a full week') + '</span></div></div></section>';
-
-    var wn = weekNumber(d);
-    var longView = '<section class="card" aria-label="The long view"><h2 class="heading">The long view</h2>' +
+      '<span class="caption">' + (wr.days ? 'Based on ' + wr.days + ' day' + (wr.days === 1 ? '' : 's') + ' logged' : 'Plan figure for a full week') + '</span></div></div>' +
+      '<div class="btn-row"><button type="button" class="btn btn-secondary" data-act="tab" data-v="money">Open Money</button><button type="button" class="btn btn-secondary" data-act="close">Close</button></div>');
+  }
+  // The long view moved from Today to Money > Ahead
+  function longViewCard(d) {
+    var wn = weekNumber(d), done = COURSE.filter(function (c) { return finalMark(c) != null; }).length;
+    return '<section class="card" aria-label="The long view"><h3 class="heading">The long view</h3>' +
       bar('rest', Math.max(0, wn) / PLAN_WEEKS, 'Five-year plan', wn >= 1 ? 'Year ' + planYear(d) + ' of 5 · week ' + Math.min(wn, PLAN_WEEKS) + ' / ' + PLAN_WEEKS : 'Starts Mon 28 Dec 2026') +
-      bar('study', COURSE.filter(function (c) { return finalMark(c) != null; }).length / COURSE.length, 'Master of Urban Planning', COURSE.filter(function (c) { return finalMark(c) != null; }).length + ' / ' + COURSE.length + ' subjects · ends May 2027') + bar('work', splendInfo(d).pct, 'Splend term', splendInfo(d).left ? 'Ends ' + longDate(splendInfo(d).last) + ' · ' + splendInfo(d).left + ' weeks to go' : 'Finished') + '</section>';
+      bar('study', done / COURSE.length, 'Master of Urban Planning', done + ' / ' + COURSE.length + ' subjects · ends May 2027') + bar('work', splendInfo(d).pct, 'Splend term', splendInfo(d).left ? 'Ends ' + longDate(splendInfo(d).last) + ' · ' + splendInfo(d).left + ' weeks to go' : 'Finished') + '</section>';
+  }
 
-    var dueSoon = billsDue(key, 3), act = activeStint();
-    var reds = ACCOUNTS.filter(function (a) { var b = balance(a[0]); return b != null && b < 0; });
-    var alerts = (reds.length ? '<section class="card a-money"><span class="eyebrow l-money">In the red</span>' + reds.map(function (a) { return '<span class="body" style="color:var(--ink)">' + a[1] + ': −' + money(-balance(a[0]), true) + '</span>'; }).join('') + '</section>' : '') + (lighterDay(d) ? '<section class="card a-rest"><span class="eyebrow l-rest">Take it easier tomorrow</span><span class="body" style="color:var(--ink)">Two of your last three check-ins were low. ' + lightDay(d) + '</span></section>' : '') +
-      (dueSoon.length ? '<section class="card a-money"><span class="eyebrow l-money">Bills due</span>' + dueSoon.map(function (b) { return '<span class="body" style="color:var(--ink)">' + esc(b.name) + ' · ' + money(b.amount, true) + ' · ' + dueLabel(b.nextDue, key) + '</span>'; }).join('') + '</section>' : '') +
-      (act ? '<section class="card a-work"><span class="eyebrow l-work">' + esc(KIND_LABEL[act.kind]) + ' since ' + timeOf(act.startedAt) + '</span><span class="body" style="color:var(--ink)">Stop it on the Work tab with the odometer' + (act.kind === 'private' || act.kind === 'business' ? '.' : ' and what you were paid.') + '</span></section>' : '');
-    return hero('today', (d.getHours() < 12 ? 'Good morning' : d.getHours() < 17 ? 'Good afternoon' : 'Good evening') + ', Istvan', '', { tall: true }) + notice() + alerts + extrasToday(d) + rings + nowCard + timeline +
-      liveCard(d, true) + '<section class="card" aria-label="Today\'s plan"><div class="card-head"><h2 class="heading">Today\'s plan</h2><span class="caption">' + DAYS[d.getDay()] + '</span></div>' + agenda(d) + '</section>' + week + moneyCard + longView;
+  // 3. Settings sheet, opened from Today's header
+  function settingsSheet() {
+    openSheet('<h2 class="title" id="sheet-title">Settings</h2>' + appearanceCard().replace(/^<section class="card[^"]*"[^>]*>/, '<div style="display:flex;flex-direction:column;gap:14px">').replace(/<\/section>$/, '</div>') +
+      '<h3 class="heading">Backup</h3><p class="body" style="margin:0">Saves a copy of every entry to a file on your phone, for safekeeping.</p><button class="btn btn-secondary btn-small" data-act="export">Back up my data</button>' +
+      (user ? '<button class="link-btn" data-act="signout" style="align-self:flex-start">Sign out (' + esc(user.email) + ')</button>' : '') +
+      '<span class="caption">Field Notes, version ' + APP_VERSION + '</span><button type="button" class="btn btn-secondary" data-act="close">Close</button>');
+  }
+
+  // 4. Quick log: a half sheet from the gold + button, on every tab
+  function quickSheet() {
+    var d = now(), st = activeStint(), wk = walkStart(), w = workoutFor(d);
+    function q(act, v, label, sub, ic) { return '<button type="button" data-ql="1" data-act="' + act + '"' + (v != null ? ' data-v="' + esc(v) + '"' : '') + '>' + (ic ? icon(ic, 20) : '') + '<span>' + esc(label) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</button>'; }
+    openSheet('<h2 class="title" id="sheet-title">Log</h2><div class="qgrid">' +
+      (st ? q('stint-stop', null, 'Stop driving', KIND_LABEL[st.kind] + ' since ' + timeOf(st.startedAt), 'stop') : q('stint-start', 'uber', 'Start driving', 'Uber, online', 'car')) +
+      q('charge', null, 'Charged', 'Charging cost', 'bolt') + q('expense', null, 'Expense', 'Anything you paid', 'receipt') +
+      q('study-log', null, 'Study minutes', 'Add to today', 'book') +
+      (wk ? q('walk-stop', null, 'Finish walk', Math.round((Date.now() - wk) / 60000) + ' min so far', 'stop') : q('walk-start', null, 'Start a walk', 'Timer', 'walk')) +
+      q('weigh', null, 'Weigh-in', 'Weight, waist, BP', 'scale') +
+      q('gym-log', w || 'A', 'Gym session', w ? 'Workout ' + w : 'Log a workout', 'dumbbell') + q('stint-start', 'private', 'Private trip', 'For the logbook', 'route') +
+      '</div><button type="button" class="btn btn-secondary" data-act="close">Close</button>', true);
+  }
+  function studyLogSheet() {
+    var m = Number(dayDoc(ymd(now())).studyMin) || 0;
+    openSheet('<h2 class="title" id="sheet-title">Study minutes</h2><span class="body">Today so far: <b id="sl-now">' + hm(m) + '</b> of ' + hm(schedule(now()).studyTarget) + '</span><div class="chips">' +
+      [15, 30, 55, 60].map(function (n) { return '<button type="button" class="chip" data-act="study" data-v="' + n + '">+' + dur(n) + '</button>'; }).join('') + '<button type="button" class="chip" data-act="study" data-v="-15">−15 min</button></div>' +
+      '<button type="button" class="btn btn-primary" data-act="close">Done</button>', true);
+  }
+  // 4. The live bar: a running stint or walk, pinned above the tab bar on every tab
+  function liveBar() {
+    var st = activeStint(), wk = walkStart(), el = document.getElementById('livebar'); if (!el) return;
+    var html = '';
+    if (st) { var mins = Math.max(0, Math.round((Date.now() - new Date(st.startedAt)) / 60000)), paid = paidOn(st.date);
+      html = '<div class="livebar-in" role="status"><span class="lb-dot" style="background:var(--work)"></span><span class="lb-text">' + esc(KIND_LABEL[st.kind]) + ' <span>· ' + (mins >= 60 ? Math.floor(mins / 60) + ' h ' + pad(mins % 60) : mins + ' min') + (paid ? ' · ' + money(paid) + ' today' : '') + '</span></span><button type="button" data-act="stint-stop">Stop</button></div>'; }
+    else if (wk) { var wm = Math.max(0, Math.round((Date.now() - wk) / 60000));
+      html = '<div class="livebar-in" role="status"><span class="lb-dot"></span><span class="lb-text">Walk <span>· ' + (wm >= 60 ? Math.floor(wm / 60) + ' h ' + pad(wm % 60) : wm + ' min') + '</span></span><button type="button" data-act="walk-stop">Finish</button></div>'; }
+    el.innerHTML = html; document.body.classList.toggle('has-live', !!html);
+  }
+
+  // 3. Switches: Money (This week / Tax / Ahead) and Study (Course / Research), remembered on this phone
+  function swGet(k, def) { try { return localStorage.getItem('fn-sw-' + k) || def; } catch (x) { return def; } }
+  function swSet(k, v) { try { localStorage.setItem('fn-sw-' + k, v); } catch (x) {} }
+  function switcher(k, opts, cur) {
+    return '<div class="tabs" role="group" aria-label="Show">' + opts.map(function (o) { return '<button type="button" data-act="sw" data-k="' + k + '" data-v="' + o[0] + '" aria-pressed="' + (o[0] === cur) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>';
+  }
+  // 5. Headline first, detail on tap: a long card folds to its heading and one line
+  function fold(html, line) {
+    var t = String(html || '').trim(), m = /^(<section class="card[^"]*"[^>]*>)([\s\S]*)<\/section>$/.exec(t);
+    if (!m || t.split('<section').length !== 2) return html;
+    var inner = m[2];
+    function txt(re) { var x = re.exec(inner); return x ? x[1].replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim() : ''; }
+    var head = txt(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/) || txt(/<span class="eyebrow[^"]*">([\s\S]*?)<\/span>/);
+    var one = line || txt(/<span class="fig-lg[^"]*">([\s\S]*?)<\/span>/) || txt(/<span class="title[^"]*">([\s\S]*?)<\/span>/) || txt(/<span class="body[^"]*">([\s\S]*?)<\/span>/) || txt(/<p class="body[^"]*"[^>]*>([\s\S]*?)<\/p>/);
+    if (one.length > 110) one = one.slice(0, 107).replace(/\s+\S*$/, '') + '…';
+    return m[1] + '<details class="more"><summary><span style="display:flex;flex-direction:column;gap:3px;min-width:0"><span class="eyebrow">' + esc(head) + '</span>' + (one ? '<span class="headline">' + esc(one) + '</span>' : '') + '</span></summary>' + inner + '</details></section>';
+  }
+  // 6. Trend line: a small sparkline over the last values
+  function spark(vals, area, label, first, last) {
+    if (!vals || vals.length < 2) return '';
+    var w = 300, h = 44, mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), rng = mx - mn || 1;
+    var pts = vals.map(function (v, i) { return (i * w / (vals.length - 1)).toFixed(1) + ',' + (h - 4 - (v - mn) / rng * (h - 8)).toFixed(1); });
+    var lp = pts[pts.length - 1].split(',');
+    return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" role="img" aria-label="' + esc(label) + '"><polyline points="' + pts.join(' ') + '" fill="none" stroke="' + STROKE[area] + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></polyline>' +
+      '<circle cx="' + lp[0] + '" cy="' + lp[1] + '" r="3.5" fill="' + STROKE[area] + '"></circle></svg>' + (first || last ? '<div class="spark-cap"><span>' + esc(first || '') + '</span><span>' + esc(last || '') + '</span></div>' : '');
+  }
+  function earnTrendCard(d) {
+    var vals = [], labels = [];
+    for (var w = 11; w >= 1; w--) { var ws = addDays(weekStart(d), -7 * w); if (ymd(addDays(ws, 7)) <= '2026-12-01') continue; var e = sum(inWeek(state.shifts, ws), function (s) { return s.receipts; }); if (e > 0 || vals.length) { vals.push(e); labels.push(ws); } }
+    if (vals.length < 2) return '';
+    var avg = sum(vals.slice(-4), function (x) { return x; }) / Math.min(4, vals.length);
+    return '<section class="card a-money"><div class="card-head"><span class="eyebrow l-money">Weekly earnings · trend</span><span class="caption">last ' + vals.length + ' full weeks</span></div>' +
+      '<span class="headline">' + money(vals[vals.length - 1]) + ' last week · ' + money(avg) + ' on average over 4 weeks</span>' +
+      spark(vals, 'money', 'Weekly earnings for the last ' + vals.length + ' weeks', 'Mon ' + labels[0].getDate() + ' ' + MONTHS[labels[0].getMonth()].slice(0, 3), 'last week') + '</section>';
   }
 
   /* ---------------- work: driving stints, charging, real profit ---------------- */
@@ -1857,14 +2137,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var tlCard = '<section class="card"><div class="card-head"><h3 class="heading">Course timeline</h3><span class="caption">Aug 2024 – May 2027</span></div><div class="timeline">' + tl + '</div></section>';
 
     var sToday = schedule(d);
-    return hero('study', 'Study', sameWeek(d) ? 'About 20 h 25 a week: 2 h 55 every day, an hour while the car charges and 1 h 55 in the evening.' : 'Stipend phase: about 35 hours a week.') + notice() +
+    var sv = swGet('study', 'course');
+    if (sv === 'research') return hero('study', 'Study', 'The research master\'s, the PhD path and the scholarship rounds.') + notice() + switcher('study', [['course', 'Course'], ['research', 'Research']], sv) + fold(researchCard(d)) + fold(roundCard(d));
+    return hero('study', 'Study', sameWeek(d) ? 'About 20 h 25 a week: 2 h 55 every day, an hour while the car charges and 1 h 55 in the evening.' : 'Stipend phase: about 35 hours a week.') + notice() + switcher('study', [['course', 'Course'], ['research', 'Research']], sv) +
       (state.saving && !state.dbV4 ? '<div class="notice">Assessments and study plans can\'t be saved yet. The database needs its one-time update for this version.</div>' : '') +
       '<section class="card a-study"><div style="display:flex;gap:16px;align-items:center">' + ring(today / tgtToday, 'study', hm(today), 'of ' + hm(tgtToday), true, 'Study today ' + hm(today) + ' of ' + hm(tgtToday)) +
       '<div style="display:flex;flex-direction:column;gap:4px"><span class="eyebrow l-study">' + (sToday.same ? 'Today: ' + clock(sToday.chargeAt) + ' to ' + clockAp(sToday.chargeAt + 60) + ' while charging, then 6:00 to 8:00 pm' : sToday.study ? 'Study day' : sToday.middayReading ? 'Today: 30 min reading at the midday stop, then 6:00 to 8:10 pm' : 'Today: 6:00 to ' + (sToday.backup ? '8:40' : '8:10') + ' pm at home') + '</span><span class="title">' + (today >= tgtToday ? 'Target met' : hm(tgtToday - today) + ' to go') + '</span></div></div>' +
       '<div class="chips">' + (sToday.middayReading ? '<button class="chip" data-act="study" data-v="30">+30 min (midday reading)</button>' : '') + (sToday.same ? '<button class="chip" data-act="study" data-v="60">+1 h (charging)</button><button class="chip" data-act="study" data-v="60">+1 h (6:00 block)</button><button class="chip" data-act="study" data-v="55">+55 min (7:05 block)</button>' : sToday.off || sToday.study ? '<button class="chip" data-act="study" data-v="60">+1 h</button><button class="chip" data-act="study" data-v="30">+30 min</button>' : '<button class="chip" data-act="study" data-v="60">+1 h (6:00 block)</button><button class="chip" data-act="study" data-v="' + (sToday.backup ? 90 : 60) + '">+' + (sToday.backup ? '1 h 30' : '1 h') + ' (7:10 block)</button>') + '<button class="chip" data-act="study" data-v="10">+10 min</button><button class="chip" data-act="study" data-v="-10">−10 min</button></div></section>' +
       curCard +
       '<section class="card"><div class="card-head"><h3 class="heading">This week</h3><span class="fig-sm">' + hm(total) + ' / ' + hm(weekStudyMin(d)) + '</span></div>' + bar('study', total / weekStudyMin(d), '', '') + perDay + '</section>' +
-      progCard + researchCard(d) + roundCard(d) + tlCard;
+      fold(progCard) + fold(tlCard);
   }
   // Research path (Five Year Plan v43, topics settled 22 Dec 2026): research master's part time from July 2027, then the transfer into the PhD about mid-2029.
   var RESEARCH = [
@@ -1968,7 +2250,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   }
   function viewHealth(d) {
     var ws = weekStart(d), segs = '', count = 0, key = ymd(d), doc = dayDoc(key), sch = schedule(d), m = mealsFor(d), di = d.getDay();
-    for (var i = 0; i < 7; i++) { var dt = addDays(ws, i), dd = dayDoc(ymd(dt)), g = schedule(dt).gym; if (dd.exercise) count++;
+    for (var i = 0; i < 7; i++) { var dt = addDays(ws, i), dd = dayDoc(ymd(dt)), g = schedule(dt).gym; if (keptDay(dt)) count++;
       segs += '<div class="row"><div class="row-main"><span class="row-title">' + DAYS[dt.getDay()] + '</span><span class="row-sub">Planned: ' + (g ? (workoutFor(dt) === 'C' ? 'backup cardio at the gym' : 'gym, workout ' + workoutFor(dt)) : 'Homebush Bay walk') + '</span></div><span class="fig-sm">' + (dd.exercise ? (dd.exercise === 'gym' ? 'Gym done' : 'Walk done') : '–') + '</span><span></span></div>'; }
 
     var exCard = (sch.gym ? gymCard(d) + walkCard(d) : walkCard(d) + gymCard(d)) +
@@ -2005,6 +2287,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       '<span class="fig-lg">' + (cur != null ? cur.toFixed(1) + ' kg' : 'Not weighed yet') + '</span>' +
       (cur != null ? '<span class="body">' + (startW - cur >= 0 ? (startW - cur).toFixed(1) + ' kg lost' : (cur - startW).toFixed(1) + ' kg up') + ' since ' + shortDate(weights[0].date) + '. ' + Math.max(0, cur - stage[0]).toFixed(1) + ' kg to ' + stage[1].toLowerCase() + '.</span>' : '<span class="body">First weigh-in: Sunday 27 December, before breakfast.</span>') +
       bar('health', cur != null ? (prevTarget - cur) / (prevTarget - stage[0]) : 0, '', '', { lg: true, onSoft: true }) +
+      spark(weights.slice(-12).map(function (r) { return r.weight; }), 'health', 'Weight trend, last ' + Math.min(12, weights.length) + ' weigh-ins', weights.length >= 2 ? shortDate(weights.slice(-12)[0].date) : '', weights.length >= 2 ? 'latest' : '') +
       '<div class="kv">' +
       '<span>Average loss, last 4 weeks</span><span class="fig-sm">' + (rate != null ? rate.toFixed(2) + ' kg a week' : '–') + '</span>' +
       '<span>Waist</span><span class="fig-sm">' + (lastWaist ? lastWaist.waist.toFixed(1) + ' cm' : '–') + '</span>' +
@@ -2037,7 +2320,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var menuCard = '<section class="card"><div class="card-head"><h3 class="heading">Dinners this week</h3><span class="caption">Same every week</span></div><div class="list">' + week + '</div></section>';
 
     return hero('health', 'Health', 'Eating well, moving daily, ' + WL.kcal.toLocaleString('en-AU') + ' kcal a day.') + notice() + (d.getHours() >= 18 ? checkinCard(d) : '') + exCard + progressCard() + mealsCard + foodCard(d) + weightCard + histCard + (d.getHours() < 18 ? checkinCard(d) : '') + menuCard + bfCard +
-      '<section class="card"><h3 class="heading">Exercise this week</h3>' + segBar('health', 7, count, 'Days done') + '<div class="list">' + segs + '</div></section>';
+      '<section class="card"><h3 class="heading">Exercise this week</h3>' + segBar('health', 7, count, 'Days kept') + '<span class="caption">A gym or backup session or a logged walk counts as kept, even without the tick.</span>' + '<div class="list">' + segs + '</div></section>';
   }
 
   function mealByKey(k) { var n = +k.slice(1); return k[0] === 'b' ? BREAKFASTS[n] : k[0] === 's' ? SNACKS[n] : DINNERS[n]; }
@@ -2047,6 +2330,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       '<div style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow l-money">' + esc(m.serves) + '</span><h2 class="title" id="sheet-title">' + esc(m.name) + '</h2>' +
       '<span class="body">' + m.kcal + ' kcal and ' + m.protein + ' g protein' + (DINNERS.indexOf(m) >= 0 ? ' a portion' : '') + (m.time ? ', ' + m.time : '') + '</span></div>' +
       '<h3 class="heading">Ingredients</h3><div class="ingr">' + m.ingredients.map(function (x) { return '<span class="q">' + esc(x[0]) + '</span><span>' + esc(x[1]) + '</span>'; }).join('') + '</div>' +
+      '<button type="button" class="btn btn-primary" data-act="cook" data-k="' + esc(k) + '">' + icon('pan', 20) + 'Cook, one step at a time</button>' +
       '<h3 class="heading">Method</h3><ol class="steps">' + m.steps.map(function (s) { return '<li><span>' + esc(s) + '</span></li>'; }).join('') + '</ol>' +
       '<button type="button" class="btn btn-secondary" data-act="close">Close</button>');
   }
@@ -2304,10 +2588,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       (ph.stipend ? kvRow('Stipend (tax free; check with your accountant)', money(ph.weekly, true)) + kvRow('Charging for private driving', minus(15, true)) : '') + lines(budgetPersonal(d)) + kvRow('Cash left after everything (savings and unlisted costs)', money(WT - bizT - taxT - perT + stipX, true), 'total') + '</div>' +
       '<span class="caption">Break-even: ' + money(dayBreakeven(d), true) + ' a driving day (' + money(ph.stipend ? 0 : dayBreakeven(d) * 7, true) + ' a week). ' + (ph.stipend ? '' : 'Gym: Anytime Fitness Rhodes.' + (ph.same ? ' Out of the cash left, ' + money(45) + ' goes to savings, leaving ' + money(WT - bizT - taxT - perT - 45, true) + '.' : '') + ' ') + 'The tax set-aside is ' + money(taxT, true) + ' a week at this target and moves about 38.2% with every dollar above or below it.' + (ph.car ? ' Car costs are estimates from public prices; replace them with the real quotes from the 1 November 2027 handover preparation.' : '') + '</span></section>';
 
-    return hero('money', 'Money', 'Uber balance, bills, tax, BAS and the weekly budget.') + notice() + liveCard(d) + chargeYearCard(d) + foodYearCard(d) + accountsCard(d) + walletCard(d) + billsCard(d) + splendCard(d) + ownCarCard(d) + carPrepCard(d) + triggerCard(d) + planABCard(d) + targetCard(d) + stipendCard(d) + taxCard + expCard + statementsCard(d) + catchUpCard() + basCard + itCard + lbCard + budgetCard +
-      appearanceCard() +
-      '<section class="card"><div class="card-head"><h3 class="heading">Backup</h3><span class="caption">App version ' + APP_VERSION + '</span></div><p class="body" style="margin:0">Saves a copy of every entry to a file on your phone, for safekeeping.</p><button class="btn btn-secondary btn-small" data-act="export">Back up my data</button></section>' +
-      (user ? '<button class="link-btn" data-act="signout" style="align-self:center">Sign out (' + esc(user.email) + ')</button>' : '');
+    var mv = swGet('money', 'week');
+    var body = mv === 'tax' ? fold(statementsCard(d)) + catchUpCard() + fold(basCard) + fold(itCard) + fold(lbCard)
+      : mv === 'ahead' ? longViewCard(d) + fold(planABCard(d)) + triggerCard(d) + fold(targetCard(d)) + fold(stipendCard(d)) + fold(splendCard(d)) + fold(ownCarCard(d)) + fold(carPrepCard(d)) + fold(chargeYearCard(d)) + fold(foodYearCard(d))
+      : liveCard(d) + earnTrendCard(d) + accountsCard(d) + walletCard(d) + billsCard(d) + expCard + taxCard + fold(budgetCard);
+    return hero('money', 'Money', mv === 'tax' ? 'BAS, income tax, the logbook and statements.' : mv === 'ahead' ? 'The car, the plan steps and the years ahead.' : 'Cash, the Uber balance, bills and the tax account.') + notice() +
+      switcher('money', [['week', 'This week'], ['tax', 'Tax'], ['ahead', 'Ahead']], mv) + body;
   }
 
   /* ---------------- this week, live: earnings − costs − tax − personal = cash extra ---------------- */
@@ -3162,8 +3448,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
 
   /* ---------------- sheets (forms) ---------------- */
   var scrim = document.getElementById('sheet-scrim'), sheet = document.getElementById('sheet'), lastFocus = null;
-  function openSheet(html) { lastFocus = document.activeElement; sheet.innerHTML = html; scrim.classList.add('open'); var f = sheet.querySelector('input,select,button'); if (f) f.focus(); }
-  function closeSheet() { scrim.classList.remove('open'); sheet.innerHTML = ''; sheet.onchange = null; sheet.onclick = null; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  function openSheet(html, half) { lastFocus = document.activeElement; sheet.classList.toggle('half', !!half); sheet.innerHTML = '<button type="button" class="grab" data-act="grab" aria-label="' + (half ? 'Expand' : 'Shrink') + ' the sheet"></button>' + html; scrim.classList.add('open'); var f = sheet.querySelector('input,select,button:not(.grab)'); if (f) f.focus(); }
+  function closeSheet() { scrim.classList.remove('open'); sheet.classList.remove('half'); sheet.innerHTML = ''; sheet.onchange = null; sheet.onclick = null; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
   scrim.addEventListener('click', function (e) { if (e.target === scrim) closeSheet(); });
   sheet.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
 
@@ -3318,6 +3604,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var act = b.getAttribute('data-act'), key = ymd(now());
+    if (b.hasAttribute('data-ql')) closeSheet();
+    if (act === 'quick') return quickSheet();
+    if (act === 'settings') return settingsSheet();
+    if (act === 'day') return daySheet();
+    if (act === 'week') return weekSheet();
+    if (act === 'money-today') return moneyTodaySheet();
+    if (act === 'cu') return cuSheet(+b.getAttribute('data-v'));
+    if (act === 'cu-all') return cuAllSheet();
+    if (act === 'study-log') return studyLogSheet();
+    if (act === 'grab') { sheet.classList.toggle('half'); b.setAttribute('aria-label', sheet.classList.contains('half') ? 'Expand the sheet' : 'Shrink the sheet'); return; }
+    if (act === 'sw') { swSet(b.getAttribute('data-k'), b.getAttribute('data-v')); render(); return; }
+    if (act === 'cook') return cookOpen(b.getAttribute('data-k'));
     if (act === 'shift') shiftSheet();
     else if (act === 'expense') expenseSheet();
     else if (act === 'tax') taxSheet();
@@ -3369,14 +3667,70 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     else if (act === 'quote-del') { var qs = carState(), qid = b.getAttribute('data-id'); qs.q = qs.q.filter(function (q) { return q.id !== qid; }); setPrefObj('fn-car', qs); render(); quotesSheet(); }
     else if (act === 'stipend') stipendSheet();
     else if (act === 'stipend-off') { if (!window.confirm('Turn off the stipend phase? Today, Work and Money go back to the driving plan.')) return; setPrefObj('fn-stipend', null); render(); toast('Stipend phase off'); }
-    else if (act === 'theme') { setPref('fn-theme', b.getAttribute('data-v')); if (window.fnApplyTheme) window.fnApplyTheme(true); render(); }
+    else if (act === 'theme') { setPref('fn-theme', b.getAttribute('data-v')); if (window.fnApplyTheme) window.fnApplyTheme(true); render(); if (b.closest('#sheet')) settingsSheet(); }
     else if (act === 'export') exportData();
     else if (act === 'signout') { if (sb) sb.auth.signOut(); }
     else if (act === 'ex') { var v = b.getAttribute('data-v'); setDay(key, { exercise: v || null }); toast(v ? (v === 'gym' ? 'Gym logged' : 'Walk logged') : 'Exercise cleared'); }
-    else if (act === 'study') { var add = parseInt(b.getAttribute('data-v'), 10); var m = Math.max(0, (Number(dayDoc(key).studyMin) || 0) + add); setDay(key, { studyMin: m }); toast('Study today: ' + hm(m)); }
-    else if (act === 'del') { if (!confirmDel(b)) return; remove(b.getAttribute('data-c'), b.getAttribute('data-id')).then(function () { toast('Deleted'); }); }
+    else if (act === 'study') { var add = parseInt(b.getAttribute('data-v'), 10); var m = Math.max(0, (Number(dayDoc(key).studyMin) || 0) + add); setDay(key, { studyMin: m }); toast('Study today: ' + hm(m)); var sln = document.getElementById('sl-now'); if (sln) sln.textContent = hm(m); }
+    else if (act === 'del') { if (!b.closest('.row.swiped') && !confirmDel(b)) return; remove(b.getAttribute('data-c'), b.getAttribute('data-id')).then(function () { toast('Deleted'); }); }
     else if (act === 'tab') { state.tab = b.getAttribute('data-v'); try { location.hash = state.tab === 'today' ? '' : state.tab; } catch (x) {} render(true); window.scrollTo(0, 0); }
   });
+
+
+  // 7. Cooking mode: one step per screen, that step's amounts, tap for the next step, a timer where a step gives minutes; the screen stays on where Safari allows
+  var cookS = null;
+  function cookIngr(m, step) {
+    var low = step.toLowerCase();
+    return m.ingredients.filter(function (x) { var words = String(x[1]).toLowerCase().replace(/\([^)]*\)/g, ' ').split(/[^a-zà-ÿ]+/).filter(function (w) { return w.length > 3 && ['fresh', 'frozen', 'dried', 'large', 'small', 'about', 'with', 'from', 'pieces', 'light', 'extra', 'virgin', 'ground', 'tinned', 'canned', 'drained', 'plain', 'reduced', 'chopped', 'sliced', 'juice', 'zest', 'grated'].indexOf(w) < 0; });
+      return words.some(function (w) { return low.indexOf(w.replace(/(es|s)$/, '')) >= 0; }); });
+  }
+  function cookDraw() {
+    var c = document.getElementById('cook'), m = cookS.m, i = cookS.i, st = m.steps[i], ing = cookIngr(m, st), mm = /(\d+)(?:\s*[–-]\s*\d+)?\s*min/.exec(st);
+    var tm = cookS.t && cookS.t.step === i ? cookS.t : null, leftS = tm ? Math.max(0, Math.round((tm.end - Date.now()) / 1000)) : 0;
+    c.innerHTML = '<div class="cook-top"><span class="eyebrow l-money">' + esc(m.name) + ' · step ' + (i + 1) + ' of ' + m.steps.length + '</span><button type="button" class="icon-btn" data-cook="x" aria-label="Close cooking mode">' + icon('close', 20) + '</button></div>' +
+      '<div class="cook-dots" aria-hidden="true">' + m.steps.map(function (x, n) { return '<i class="' + (n === i ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
+      '<div class="cook-step" data-cook="next" aria-live="polite"><p>' + esc(st) + '</p>' +
+      (ing.length ? '<div class="cook-ingr">' + ing.map(function (x) { return '<span class="q">' + esc(x[0]) + '</span><span>' + esc(x[1]) + '</span>'; }).join('') + '</div>' : '') +
+      (tm ? '<span class="cook-timer" id="cook-timer">' + (leftS ? Math.floor(leftS / 60) + ':' + pad(leftS % 60) : 'Time is up') + '</span>' : '') +
+      '<span class="caption">' + (i < m.steps.length - 1 ? 'Tap the step for the next one.' : 'Last step.') + '</span></div>' +
+      (mm ? '<button type="button" class="btn ' + (tm ? 'btn-secondary' : 'btn-primary') + '" data-cook="timer" data-v="' + mm[1] + '">' + icon('clock', 20) + (tm ? 'Stop the timer' : 'Start a ' + mm[1] + ' min timer') + '</button>' : '') +
+      '<div class="cook-nav"><button type="button" class="btn btn-secondary" data-cook="prev"' + (i ? '' : ' disabled') + '>Back</button><button type="button" class="btn btn-primary" data-cook="' + (i < m.steps.length - 1 ? 'next' : 'x') + '">' + (i < m.steps.length - 1 ? 'Next step' : 'Finished') + '</button></div>';
+  }
+  function cookOpen(k) {
+    var m = mealByKey(k); if (!m || !m.steps || !m.steps.length) return;
+    closeSheet(); cookS = { m: m, k: k, i: 0, t: null }; var c = document.getElementById('cook'); c.classList.add('open'); cookDraw();
+    try { if (navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request('screen').then(function (l) { cookS && (cookS.lock = l); }).catch(function () {}); } catch (x) {}
+  }
+  function cookClose() { if (!cookS) return; try { if (cookS.lock) cookS.lock.release(); } catch (x) {} clearInterval(cookS.iv); var k = cookS.k; cookS = null; document.getElementById('cook').classList.remove('open'); recipeSheet(k); }
+  document.getElementById('cook').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cook]'); if (!b || !cookS) return; var a = b.getAttribute('data-cook');
+    if (a === 'x') return cookClose();
+    if (a === 'next' && cookS.i < cookS.m.steps.length - 1) cookS.i++;
+    else if (a === 'prev' && cookS.i > 0) cookS.i--;
+    else if (a === 'timer') {
+      clearInterval(cookS.iv);
+      if (cookS.t && cookS.t.step === cookS.i) cookS.t = null;
+      else { cookS.t = { step: cookS.i, end: Date.now() + (+b.getAttribute('data-v')) * 60000, rang: false };
+        cookS.iv = setInterval(function () { if (!cookS || !cookS.t) return; var el = document.getElementById('cook-timer'), l = Math.max(0, Math.round((cookS.t.end - Date.now()) / 1000));
+          if (el) el.textContent = l ? Math.floor(l / 60) + ':' + pad(l % 60) : 'Time is up';
+          if (!l && !cookS.t.rang) { cookS.t.rang = true; try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (x) {} toast('Timer done: ' + cookS.m.steps[cookS.t.step].slice(0, 40)); } }, 1000); }
+    }
+    cookDraw();
+  });
+  document.addEventListener('visibilitychange', function () { if (cookS && document.visibilityState === 'visible' && navigator.wakeLock) { try { navigator.wakeLock.request('screen').then(function (l) { if (cookS) cookS.lock = l; }).catch(function () {}); } catch (x) {} } });
+
+  // 8. Swipe to delete: swipe a row with a Delete button to the left, then tap Delete (no second confirm)
+  (function () {
+    var sx = 0, sy = 0, row = null;
+    document.addEventListener('touchstart', function (e) { var r = e.target.closest('.row'); row = r && r.querySelector(':scope > [data-act="del"]') ? r : null; if (!row) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (!row) { document.querySelectorAll('.row.swiped').forEach(function (r) { if (!r.contains(e.target)) r.classList.remove('swiped'); }); return; }
+      var dx = e.changedTouches[0].clientX - sx, dy = Math.abs(e.changedTouches[0].clientY - sy);
+      if (dx < -40 && dy < 30) { document.querySelectorAll('.row.swiped').forEach(function (r) { r.classList.remove('swiped'); }); row.classList.add('swiped'); }
+      else if (dx > 40 && dy < 30) row.classList.remove('swiped');
+      row = null;
+    }, { passive: true });
+  })();
 
   var toastTimer;
   function toast(msg) { var t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800); }
@@ -3386,13 +3740,20 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   var introTimer;
   function render(intro) {
     var d = now(), viewEl = document.getElementById('view');
-    if (intro === true) { viewEl.classList.add('intro'); clearTimeout(introTimer); introTimer = setTimeout(function () { viewEl.classList.remove('intro'); }, 2000); }
+    if (intro === true && firstOpenToday(state.tab)) { viewEl.classList.add('intro'); clearTimeout(introTimer); introTimer = setTimeout(function () { viewEl.classList.remove('intro'); }, 900); }
     document.getElementById('nav').innerHTML = TABS.map(function (t) {
       return '<button type="button" data-act="tab" data-v="' + t[0] + '"' + (state.tab === t[0] ? ' aria-current="page"' : '') + '>' + icon(t[2]) + t[1] + '</button>';
     }).join('');
     var v = state.tab;
     document.getElementById('view').innerHTML = v === 'work' ? viewWork(d) : v === 'study' ? viewStudy(d) : v === 'health' ? viewHealth(d) : v === 'money' ? viewMoney(d) : viewToday(d);
+    var mb = document.querySelector('#minibar span'); if (mb) mb.textContent = v === 'today' ? 'Today' : v.charAt(0).toUpperCase() + v.slice(1);
+    liveBar(); onScroll();
   }
+  // 8. Rings and bars draw in (0.6 s) only on the first open of each tab each day
+  function firstOpenToday(tab) { var k = ymd(now()), o = {}; try { o = JSON.parse(localStorage.getItem('fn-intro') || '{}'); } catch (x) {} if (o.d !== k) o = { d: k, t: [] }; if (o.t.indexOf(tab) >= 0) return false; o.t.push(tab); try { localStorage.setItem('fn-intro', JSON.stringify(o)); } catch (x) {} return true; }
+  // 8. Collapsing large titles: the title moves into a slim top bar as you scroll; the Today photo band drifts up
+  function onScroll() { var y = window.scrollY || 0; document.body.classList.toggle('scrolled', y > 56); var im = document.querySelector('.band img'); if (im) im.style.transform = 'translateY(' + Math.min(60, y * 0.45).toFixed(0) + 'px) scale(' + (1 + Math.min(0.12, y / 900)).toFixed(3) + ')'; }
+  window.addEventListener('scroll', onScroll, { passive: true });
 
   var h0 = (location.hash || '').replace('#', '');
   if (['work', 'study', 'health', 'money'].indexOf(h0) >= 0) state.tab = h0;
