@@ -360,7 +360,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.14.0';
+  var APP_VERSION = '1.14.1';
   // Five Year Plan (v32): the routine starts Monday 28 December 2026 and the plan runs to Sunday 26 December 2031.
   var PLAN_START = '2026-12-28', PLAN_END = '2031-12-26';
   // Two kinds of day. Walk days (Tue, Thu, Sat, Sun): 4 h 55 normal rate + 1 h home trip. Gym days (Mon, Wed, Fri): 4 h 15 normal rate + 2 h destination trips (to the gym, then home).
@@ -1157,7 +1157,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     ['affinity-quote', '', 'Any time', 'Ask for the Uber Affinity pay-per-km insurance quote', 'In the Uber Driver app. Enter it under Money → Car handover → Insurance quotes.', 'money'],
     ['ray-ask', '2027-03-07', 'By early March', 'Ask Dr Mukesh Ray to be principal supervisor and agree the topic', 'UTS needs his agreement before you apply. The topics were settled on 22 December 2026 (Study tab, Research path).', 'study'],
     ['proposal', '2027-03-07', 'By early March', 'Write the research proposal', 'Coursework comes first in the evenings, with the proposal alongside until 11 March.', 'study'],
-    ['grs-ask', '2027-03-07', 'By early March', 'Ask the Graduate Research School how the capstone can be built on', 'Add the open questions: whether a planning thesis fits C03002, the transfer from part time, switching to full time mid-way, the stipend limits, whether a stipend won in March 2029 carries on through the transfer, and how the repeated subject is ranked.', 'study'],
+    ['grs-ask', '2027-03-07', 'By early March', 'Ask the Graduate Research School how the capstone can be built on', 'Add the open questions: whether a planning thesis fits the research master\'s C03002 (its pages don\'t mention planning), whether a stipend won as a master\'s student carries on unchanged into the PhD, whether you can switch from part time to full time partway through the master\'s, how the transfer works from part time, the stipend limits, and how the repeated subject is ranked.', 'study'],
+    ['uts-form', '2027-01-25', 'Late January 2027', 'Check that UTS\'s new research application form has opened', 'It reopens mid to late January 2027. Apply only once Dr Ray has agreed to supervise.', 'study'],
     ['flooded', '2027-03-07', 'By early March', 'Read the University of Sydney thesis "Flooded by regulation"', '', 'study'],
     ['lib-search', '2027-03-07', 'By early March', 'Run a UTS Library database search to confirm the gap', '', 'study'],
     ['assess-17915', '2027-01-18', '', 'Add the 17915 Urban Project Part B assessments', 'From the subject outline, on the Study tab, so each one gets its study plan.', 'study'],
@@ -1267,7 +1268,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   // 3. Scholarship rounds: [closes, opens, for, note]. 2027 dates as UTS lists them; later years follow the same pattern (check each year).
   var ROUNDS = [['2027-03-11', '2027-01-14', 'For a July to November 2027 start', 'Bonus try: your transcript is still incomplete, and a miss does not count against you.'],
     ['2027-09-08', '2027-03-12', 'For a January 2028 start', 'Main try: complete transcript, the capstone and maybe the start of a paper.']];
-  (function () { for (var y = 2028; y <= 2031; y++) { ROUNDS.push([y + '-03-08', y + '-01-14', 'For a July ' + y + ' start', y === 2029 ? 'Target round: apply as a research master\'s student, for a stipend from July 2029 that carries into the PhD.' : 'Check the dates UTS lists for ' + y + '.']); ROUNDS.push([y + '-09-08', y + '-03-12', 'For a January ' + (y + 1) + ' start', y === 2029 ? 'Fallback if March misses: apply as a PhD candidate, for a stipend from January 2030.' : 'Check the dates UTS lists for ' + y + '.']); } })();
+  (function () { for (var y = 2028; y <= 2031; y++) { ROUNDS.push([y + '-03-08', y + '-01-14', 'For a July ' + y + ' start', y === 2028 ? 'Bonus try: if it succeeds, the stipend starts in July 2028 and you could switch to full time then (stipend plus 1, 2 or 3 driving days leaves about $159, $291 or $423 a week spare).' : y === 2029 ? 'Target round: apply as a research master\'s student, for a stipend from July 2029 that carries into the PhD.' : 'Check the dates UTS lists for ' + y + '.']); ROUNDS.push([y + '-09-08', y + '-03-12', 'For a January ' + (y + 1) + ' start', y === 2029 ? 'Fallback if March misses: apply as a PhD candidate, for a stipend from January 2030.' : 'Check the dates UTS lists for ' + y + '.']); } })();
   var ROUND_DOCS = [['proposal', 'Research proposal'], ['cv', 'CV'], ['transcript', 'Academic transcript'], ['supervisor', 'Dr Ray\'s support as principal supervisor'], ['referees', 'Referees'], ['output', 'Research output, if any (a capstone paper)']];
   var ROUND_ST = [['todo', 'Not started'], ['prep', 'Preparing'], ['sent', 'Submitted'], ['won', 'Offered'], ['no', 'Not successful'], ['skip', 'Skipped']];
   function roundState(r) { var a = prefObj('fn-apps', {}); return Object.assign({ st: 'todo', docs: {} }, a[r] || {}); }
@@ -1888,6 +1889,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       '<h3 class="heading" style="max-width:28ch">Building on the floodplain? Housing reform and flood-prone land in Greater Sydney</h3>' +
       '<div class="list">' + RESEARCH_TOPICS.map(function (t) { return '<div class="row"><div class="row-main"><span class="row-title">' + esc(t[0]) + '</span><span class="row-sub">' + esc(t[1]) + '</span></div><span></span><span></span></div>'; }).join('') + '</div>' +
       '<span class="caption">Dr Mukesh Ray as principal supervisor (not asked yet). Sydney is the test case for growing cities worldwide; Auckland is in the literature review only.</span>' +
+      '<span class="caption">Evidence for each decision: work OneDrive, Study → UTS → Research + → Research workspace (dated .md records).</span>' +
       (next ? '<span class="body" style="color:var(--ink)">Next: ' + esc(next[1].charAt(0).toLowerCase() + next[1].slice(1)) + ' · ' + (left > 0 ? left + ' days' : 'today') + '</span>' : '') +
       '<div class="timeline">' + rows + '</div><span class="caption">Dates as UTS lists them for 2027; check each year.</span></section>';
   }
