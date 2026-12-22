@@ -333,6 +333,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
    Today takes the one action that fits now; the area tabs hold the detail. Photo on Today only, as a narrow band.
    Collapsing large titles, real Inter 700, quicker motion, two-height sheets, swipe to delete, tabular figures. */
 body { font-variant-numeric: tabular-nums; }
+/* 1.16.2: on short pages (Study > Research, Money > Tax) iOS rubber-banded the whole screen, so the tab bar and + button were dragged up. The page now always fills the screen and never bounces. */
+html, body { overscroll-behavior: none; }
+.app { min-height: 100vh; min-height: 100dvh; }
+.app-main { flex: 1 0 auto; }
 main { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
 .today-head { position: relative; margin: 0 -18px 2px; }
 .band { height: calc(var(--band-h, 112px) + env(safe-area-inset-top)); position: relative; overflow: hidden; background: var(--hero-fallback); }
@@ -452,7 +456,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.16.1';
+  var APP_VERSION = '1.16.2';
   // Five Year Plan (v32): the routine starts Monday 28 December 2026 and the plan runs to Sunday 26 December 2031.
   var PLAN_START = '2026-12-28', PLAN_END = '2031-12-26';
   // Two kinds of day. Walk days (Tue, Thu, Sat, Sun): 4 h 55 normal rate + 1 h home trip. Gym days (Mon, Wed, Fri): 4 h 15 normal rate + 2 h destination trips (to the gym, then home).
