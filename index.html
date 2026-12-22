@@ -398,7 +398,7 @@ details.more > summary::-webkit-details-marker { display: none; }
 details.more > summary::after { content: "Details"; flex-shrink: 0; font-weight: 500; font-size: 13px; color: var(--ink-muted); }
 details.more[open] > summary::after { content: "Hide"; }
 details.more[open] { display: flex; flex-direction: column; gap: 12px; }
-.headline { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.headline { font-size: 15px; font-weight: 600; line-height: 21px; }
 .track { position: relative; }
 .tabs.sticky { position: sticky; top: calc(52px + env(safe-area-inset-top)); z-index: 4; }
 .avgmark { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); opacity: .55; }
@@ -452,7 +452,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.16.0';
+  var APP_VERSION = '1.16.1';
   // Five Year Plan (v32): the routine starts Monday 28 December 2026 and the plan runs to Sunday 26 December 2031.
   var PLAN_START = '2026-12-28', PLAN_END = '2031-12-26';
   // Two kinds of day. Walk days (Tue, Thu, Sat, Sun): 4 h 55 normal rate + 1 h home trip. Gym days (Mon, Wed, Fri): 4 h 15 normal rate + 2 h destination trips (to the gym, then home).
@@ -1115,7 +1115,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z"/>',
     wallet: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16" height="11" rx="2"/><path d="M15.5 13.5h1.5"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
-    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     stop: '<rect x="7" y="7" width="10" height="10" rx="2"/>',
     chev: '<path d="M9.5 6l6 6-6 6"/>',
@@ -1783,7 +1783,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     var inner = m[2];
     function txt(re) { var x = re.exec(inner); return x ? x[1].replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim() : ''; }
     var head = txt(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/) || txt(/<span class="eyebrow[^"]*">([\s\S]*?)<\/span>/);
-    var one = line || txt(/<span class="fig-lg[^"]*">([\s\S]*?)<\/span>/) || txt(/<span class="title[^"]*">([\s\S]*?)<\/span>/) || txt(/<span class="body[^"]*">([\s\S]*?)<\/span>/) || txt(/<p class="body[^"]*"[^>]*>([\s\S]*?)<\/p>/);
+    var one = line || txt(/<span class="fig-lg[^"]*">([\s\S]*?)<\/span>/) || txt(/<span class="title[^"]*">([\s\S]*?)<\/span>/) || txt(/<span class="body[^"]*">([\s\S]*?)<\/span>/) || txt(/<p class="body[^"]*"[^>]*>([\s\S]*?)<\/p>/) || (function () { var k = /<div class="kv">\s*<span[^>]*>([\s\S]*?)<\/span>\s*<span[^>]*>([\s\S]*?)<\/span>/.exec(inner); return k ? (k[1] + ': ' + k[2]).replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim() : ''; })() || txt(/<span class="caption[^"]*">([\s\S]*?)<\/span>/);
     if (one.length > 110) one = one.slice(0, 107).replace(/\s+\S*$/, '') + '…';
     return m[1] + '<details class="more"><summary><span style="display:flex;flex-direction:column;gap:3px;min-width:0"><span class="eyebrow">' + esc(head) + '</span>' + (one ? '<span class="headline">' + esc(one) + '</span>' : '') + '</span></summary>' + inner + '</details></section>';
   }
@@ -2590,7 +2590,10 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
 
     var mv = swGet('money', 'week');
     var body = mv === 'tax' ? fold(statementsCard(d)) + catchUpCard() + fold(basCard) + fold(itCard) + fold(lbCard)
-      : mv === 'ahead' ? longViewCard(d) + fold(planABCard(d)) + triggerCard(d) + fold(targetCard(d)) + fold(stipendCard(d)) + fold(splendCard(d)) + fold(ownCarCard(d)) + fold(carPrepCard(d)) + fold(chargeYearCard(d)) + fold(foodYearCard(d))
+      : mv === 'ahead' ? longViewCard(d) + fold(planABCard(d), 'Plan A leaves ' + money(800.33, true) + ' a week after tax, HELP and personal costs; Plan B leaves ' + money(cashExtraPlan(d), true) + ' cash.') + triggerCard(d) +
+        fold(targetCard(d), 'Now ' + money(dayTarget(d)) + ' a day (' + money(weekTarget(d)) + ' a week). Plan B steps: ' + STEPS.slice(1).map(function (x) { return money(x.day); }).join(', ') + ' a day.') +
+        fold(stipendCard(d), 'Stipend with 1, 2 or 3 driving days leaves ' + STIPEND.map(function (x) { return money(x[4]); }).join(', ') + ' a week spare.') +
+        fold(splendCard(d), splendInfo(d).left ? splendInfo(d).left + ' of ' + splendInfo(d).total + ' weekly payments left; the car is yours on ' + longDate(splendInfo(d).last) + '.' : 'Finished: the car is yours.') + fold(ownCarCard(d)) + fold(carPrepCard(d)) + fold(chargeYearCard(d)) + fold(foodYearCard(d))
       : liveCard(d) + earnTrendCard(d) + accountsCard(d) + walletCard(d) + billsCard(d) + expCard + taxCard + fold(budgetCard);
     return hero('money', 'Money', mv === 'tax' ? 'BAS, income tax, the logbook and statements.' : mv === 'ahead' ? 'The car, the plan steps and the years ahead.' : 'Cash, the Uber balance, bills and the tax account.') + notice() +
       switcher('money', [['week', 'This week'], ['tax', 'Tax'], ['ahead', 'Ahead']], mv) + body;
