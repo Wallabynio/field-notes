@@ -360,7 +360,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.14.2';
+  var APP_VERSION = '1.15.0';
   // Five Year Plan (v32): the routine starts Monday 28 December 2026 and the plan runs to Sunday 26 December 2031.
   var PLAN_START = '2026-12-28', PLAN_END = '2031-12-26';
   // Two kinds of day. Walk days (Tue, Thu, Sat, Sun): 4 h 55 normal rate + 1 h home trip. Gym days (Mon, Wed, Fri): 4 h 15 normal rate + 2 h destination trips (to the gym, then home).
@@ -1179,6 +1179,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     ['transfer-apply', '2029-04-30', 'Early 2029', 'Apply to transfer into the PhD', 'After about two part-time years (one full-time year), once a stage assessment is passed, with Dr Ray\'s and the research degree coordinator\'s recommendation.', 'study'],
     ['transfer-ok', '2029-06-30', 'About mid-2029', 'Transfer into the PhD approved', 'Tick it once UTS approves. With a transfer no master\'s degree is awarded; the master\'s work carries into the PhD.', 'study'],
     ['masters-limit', '2031-06-30', 'Mid-2031', 'Fallback: finish the research master\'s within its 4-year part-time limit', 'Only if you are still in the master\'s.', 'study'],
+    ['plan-a-apply', '2027-04-01', 'From April 2027', 'Plan A: apply for full-time planning jobs', 'Councils, the NSW Department of Planning and private practices, in Greater Sydney and within 250 km of Rhodes. Applications can say "completing May 2027". Keep driving until a job starts.', 'money'],
+    ['help-debt', '', 'Any time', 'Find your exact HELP debt', 'Plan A: it is nearly $100,000. The repayment goes by income, so the debt only changes how long it takes (myGov, ATO).', 'money'],
+    ['plan-a-salary-tax', '', 'Once a job starts', 'Plan A: ask your accountant about the tax on driving income on top of a salary', 'The app sets aside 32% income tax and Medicare plus 15% HELP on a driving day\'s profit, a cautious figure.', 'money'],
+    ['plan-a-ray', '', 'Once a job starts', 'Plan A: agree with Dr Ray how part-time research fits a full-time job', 'About 18 hours a week: 2½ hours on five weekday evenings and 5½ hours on Sunday.', 'study'],
+    ['plan-a-car-quotes', '2027-11-01', '', 'Plan A: real private insurance, green slip and registration quotes for 2028', 'Only if you have a planning job: the car becomes a private car from 2028 (the plan estimates $150.77 a week with charging).', 'money'],
+    ['plan-decide', '2029-01-31', 'End of January 2029', 'Decide Plan A or Plan B', 'Ahead of the 8 March 2029 scholarship round. Plan B (driving, then the stipend) applies if no planning job has started.', 'money'],
     ['next-plan', '2031-12-26', '', 'Plan the next five years', '', 'rest']
   ];
   function basTodos() {
@@ -1890,6 +1896,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       '<div class="list">' + RESEARCH_TOPICS.map(function (t) { return '<div class="row"><div class="row-main"><span class="row-title">' + esc(t[0]) + '</span><span class="row-sub">' + esc(t[1]) + '</span></div><span></span><span></span></div>'; }).join('') + '</div>' +
       '<span class="caption">Dr Mukesh Ray as principal supervisor (not asked yet). Sydney is the test case for growing cities worldwide; Auckland is in the literature review only.</span>' +
       '<span class="caption">Evidence for each decision: work OneDrive, Study → UTS → Research + → Research workspace (dated .md records).</span>' +
+      '<span class="caption">The scholarship dates below follow Plan B. Under Plan A (a full-time planning job) the research stays part time all the way, and the PhD would finish around 2033 to 2034.</span>' +
       (next ? '<span class="body" style="color:var(--ink)">Next: ' + esc(next[1].charAt(0).toLowerCase() + next[1].slice(1)) + ' · ' + (left > 0 ? left + ' days' : 'today') + '</span>' : '') +
       '<div class="timeline">' + rows + '</div><span class="caption">Dates as UTS lists them for 2027; check each year.</span></section>';
   }
@@ -2297,7 +2304,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       (ph.stipend ? kvRow('Stipend (tax free; check with your accountant)', money(ph.weekly, true)) + kvRow('Charging for private driving', minus(15, true)) : '') + lines(budgetPersonal(d)) + kvRow('Cash left after everything (savings and unlisted costs)', money(WT - bizT - taxT - perT + stipX, true), 'total') + '</div>' +
       '<span class="caption">Break-even: ' + money(dayBreakeven(d), true) + ' a driving day (' + money(ph.stipend ? 0 : dayBreakeven(d) * 7, true) + ' a week). ' + (ph.stipend ? '' : 'Gym: Anytime Fitness Rhodes.' + (ph.same ? ' Out of the cash left, ' + money(45) + ' goes to savings, leaving ' + money(WT - bizT - taxT - perT - 45, true) + '.' : '') + ' ') + 'The tax set-aside is ' + money(taxT, true) + ' a week at this target and moves about 38.2% with every dollar above or below it.' + (ph.car ? ' Car costs are estimates from public prices; replace them with the real quotes from the 1 November 2027 handover preparation.' : '') + '</span></section>';
 
-    return hero('money', 'Money', 'Uber balance, bills, tax, BAS and the weekly budget.') + notice() + liveCard(d) + chargeYearCard(d) + foodYearCard(d) + accountsCard(d) + walletCard(d) + billsCard(d) + splendCard(d) + ownCarCard(d) + carPrepCard(d) + triggerCard(d) + targetCard(d) + stipendCard(d) + taxCard + expCard + statementsCard(d) + catchUpCard() + basCard + itCard + lbCard + budgetCard +
+    return hero('money', 'Money', 'Uber balance, bills, tax, BAS and the weekly budget.') + notice() + liveCard(d) + chargeYearCard(d) + foodYearCard(d) + accountsCard(d) + walletCard(d) + billsCard(d) + splendCard(d) + ownCarCard(d) + carPrepCard(d) + triggerCard(d) + planABCard(d) + targetCard(d) + stipendCard(d) + taxCard + expCard + statementsCard(d) + catchUpCard() + basCard + itCard + lbCard + budgetCard +
       appearanceCard() +
       '<section class="card"><div class="card-head"><h3 class="heading">Backup</h3><span class="caption">App version ' + APP_VERSION + '</span></div><p class="body" style="margin:0">Saves a copy of every entry to a file on your phone, for safekeeping.</p><button class="btn btn-secondary btn-small" data-act="export">Back up my data</button></section>' +
       (user ? '<button class="link-btn" data-act="signout" style="align-self:center">Sign out (' + esc(user.email) + ')</button>' : '');
@@ -2342,6 +2349,25 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       (mine ? '' : '<span class="caption">Mon 1 Nov 2027, handover preparation: insurance with rideshare cover and the green slip from 20 December, registration transfer within 14 days ($42; stamp duty on market value, about ' + money(1000) + ' in all with a buffer), the last Splend-covered service and tyres, a battery health report. Uber\'s in-app insurance quote replaces the estimate.</span>') + '</section>';
   }
   // Daily target, step by step: lower only after each trigger; never below the floor while there is no stipend.
+  // Plan A and Plan B (Five Year Plan v45, settled 23 Dec 2026). Plan A: a full-time planning job, applying from April 2027 in Greater Sydney and
+  // within 250 km of Rhodes, with the research part time beside it. Plan B: the driving and stipend path that the rest of the app runs.
+  // The app keeps the driving routine live until a job starts. Decide by the end of January 2029, ahead of the 8 March 2029 round.
+  function planABCard(d) {
+    var dec = daysBetween(ymd(d), '2029-01-31');
+    return '<section class="card a-money"><div class="card-head"><h3 class="heading">Plan A and Plan B</h3><span class="caption">' + (dec >= 0 ? 'decide by 31 Jan 2029' : 'decision due 31 Jan 2029') + '</span></div>' +
+      '<p class="body" style="margin:0"><strong>Plan A</strong> comes first: a full-time planning job (a council, the NSW Department of Planning or a private practice) in Greater Sydney or within 250 km of Rhodes, applying from April 2027, with the research part time beside it. <strong>Plan B</strong> is the driving and stipend path that the rest of this app runs. The driving routine stays live until a job starts.</p>' +
+      '<h4 class="eyebrow">Plan A, a week ($95,000 plus super; a wage carries no GST)</h4>' +
+      '<div class="kv">' + kvRow('Salary', money(1826.92, true), 'total') + kvRow('Income tax and Medicare, taken from each pay', minus(397.15, true)) + kvRow('HELP repayment (15% above $69,528), taken from each pay', minus(73.48, true)) +
+      kvRow('Take-home pay', money(1356.29, true), 'total') + kvRow('Personal costs', minus(PERSONAL_WEEK, true)) + kvRow('Left after tax, HELP and personal costs', money(800.33, true), 'total') + '</div>' +
+      '<h4 class="eyebrow">Plan A, until 20 Dec 2027: Splend car, one driving day (Saturday)</h4>' +
+      '<div class="kv">' + kvRow('Driving earned (one day at $230)', money(230, true)) + kvRow('Charging for the day', minus(35, true)) + kvRow('GST set-aside', minus(17.73, true)) +
+      kvRow('Income tax and Medicare set-aside (32% of $177.27 profit)', minus(56.73, true)) + kvRow('HELP set-aside (15% of the profit)', minus(26.59, true)) + kvRow('Cash from the driving day', money(93.95, true), 'total') +
+      kvRow('Splend payment', minus(449.01, true)) + kvRow('Cash left after everything, before travel to work', money(445.27, true), 'total') + '</div>' +
+      '<h4 class="eyebrow">Plan A, from 2028: your own car as a private car, no driving</h4>' +
+      '<div class="kv">' + kvRow('Left after tax, HELP and personal costs', money(800.33, true)) + kvRow('Private car (insurance, green slip, registration, servicing, tyres, parts, the $50 reserve, roadside)', minus(140.77, true)) +
+      kvRow('Charging at home', minus(10, true)) + kvRow('Cash left after everything, before travel to work', money(649.56, true), 'total') + '</div>' +
+      '<span class="caption">Plan A figures are estimates from the plan: travel to work isn\'t counted until you know where the job is, and the private car costs need real quotes by 1 November 2027. Saturday becomes a rest day from 2028. Research about 18 hours a week: 2½ hours on five weekday evenings and 5½ hours on Sunday; the PhD stays part time and would finish around 2033 to 2034. Tutoring (about $2,000 a 12-week term, paid as a wage) is a top-up in both plans and isn\'t counted.</span></section>';
+  }
   function targetCard(d) {
     var mine = ownCar(d), k = mine ? stepNo() : -1;
     var rows = STEPS.map(function (s, i) {
@@ -2354,7 +2380,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       return '<div class="row"><div class="row-main"><span class="row-title">Stipend + ' + s[0] + ' driving day' + (s[0] === 1 ? '' : 's') + ' at ' + money(215) + '</span><span class="row-sub">Stipend about ' + money(779) + ' a week, tax free. Driving ' + money(s[1]) + ' a week (' + s[5] + '), car and business costs ' + money(s[2], true) + ', GST set aside ' + money(s[3], true) + ', income tax ' + money(0) + ' expected (check with your accountant); spare ' + money(s[4], true) + ' a week.</span></div><span></span><span></span></div>';
     }).join('');
     return '<section class="card"><div class="card-head"><h3 class="heading">Daily target, step by step</h3><span class="caption">' + (mine ? 'now ' + money(weekTarget(d)) + ' a week' : money(1610) + ' a week in 2027') + '</span></div>' +
-      '<p class="body" style="margin:0">' + (mine ? 'Lower the target only once a step\'s trigger has happened. Today and the timetable then finish the day earlier. ' + (sb && user && state.dbV6 ? 'Your choice follows your account onto every device.' : 'Your choice is kept on this phone until the one-time database update for version 1.9 is done.') : 'The Splend year stays at ' + money(1610) + ' a week ($230 a day, every day). The steps below still assume six driving days a week and can be chosen once the car is yours (from 20 December 2027).') + '</p>' +
+      '<p class="body" style="margin:0">' + (mine ? 'These steps are Plan B. Lower the target only once a step\'s trigger has happened. Today and the timetable then finish the day earlier. ' + (sb && user && state.dbV6 ? 'Your choice follows your account onto every device.' : 'Your choice is kept on this phone until the one-time database update for version 1.9 is done.') : 'The Splend year stays at ' + money(1610) + ' a week ($230 a day, every day). The steps below are Plan B and can be chosen once the car is yours (from 20 December 2027).') + '</p>' +
       '<div class="list">' + rows + '</div><h4 class="eyebrow">Once a scholarship starts (target July 2029 through the March 2029 round; fallback January 2030)</h4><div class="list">' + stip + '</div>' +
       '<span class="caption">From the Five Year Plan: each $70 a week less (about $10 a day over seven days) costs about $28 a week in cash, because costs and the set-aside fall too. Check the stipend-phase tax with your accountant.</span></section>';
   }
