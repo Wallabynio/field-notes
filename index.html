@@ -360,7 +360,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.13.1';
+  var APP_VERSION = '1.14.0';
   // Five Year Plan (v32): the routine starts Monday 28 December 2026 and the plan runs to Sunday 26 December 2031.
   var PLAN_START = '2026-12-28', PLAN_END = '2031-12-26';
   // Two kinds of day. Walk days (Tue, Thu, Sat, Sun): 4 h 55 normal rate + 1 h home trip. Gym days (Mon, Wed, Fri): 4 h 15 normal rate + 2 h destination trips (to the gym, then home).
@@ -400,7 +400,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   var STEPS = [
     { day: 230, week: 1610, name: 'Full time, own car', when: 'From the handover on 20 December 2027 until the real insurance and green slip costs are known', hours: '42 h 35 min', tt: [1610, 99.88, 108.29, 19.66, 709.83, 153.87], tax: [99.88, 108.29, 19.66], cash: 153.87, be: 194.44 },
     { day: 200, week: 1400, name: 'Step 1', when: 'Car handed over and the real insurance and green slip costs known (January 2028)', hours: '37 h 20 min (5 h 15 less)', tt: [1400, 83.23, 58.27, 16.33, 603.22, 47.26], tax: [83.23, 58.27, 16.33], cash: 47.26, be: 183.12 },
-    { day: 195, week: 1365, name: 'Step 2', when: 'Six months of real 2028 car costs at or under the estimate, or the transfer into the PhD approved (second half of 2028)', hours: '36 h 45 min (5 h 50 less)', tt: [1376.67, 81.65, 53.56, 16.02, 593.96, 38.00], tax: [80.85, 51.15, 15.86], cash: 33.36, be: 183.09 },
+    { day: 195, week: 1365, name: 'Step 2', when: 'Six months of real 2028 car costs at or under the estimate (second half of 2028)', hours: '36 h 45 min (5 h 50 less)', tt: [1376.67, 81.65, 53.56, 16.02, 593.96, 38.00], tax: [80.85, 51.15, 15.86], cash: 33.36, be: 183.09 },
     { day: 185, week: 1295, name: 'Floor', when: 'Never plan below this while there is no stipend (break-even is about $1,281 a week, about $183 a day)', hours: '35 h (7 h 35 less)', tt: [1306.67, 76.90, 39.33, 15.07, 566.15, 10.19], tax: [76.11, 36.90, 14.91], cash: 5.56, be: 183.01 }
   ];
   // Stipend phase (scholarship, 2026 rate $40,500 a year tax free, about $779 a week): driving days at $215. Shown for planning only.
@@ -1155,14 +1155,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     ['weigh-first', '2026-12-27', '', 'First weigh-in and waist measure', 'Weight Loss Plan: Sunday morning, before breakfast.', 'health'],
     ['gp-check', '', 'Any time', 'Book the GP check from the Weight Loss Plan', 'Not booked yet. It also covers the walking pace and any knee soreness. Add the date as your own to-do once it is booked.', 'health'],
     ['affinity-quote', '', 'Any time', 'Ask for the Uber Affinity pay-per-km insurance quote', 'In the Uber Driver app. Enter it under Money → Car handover → Insurance quotes.', 'money'],
-    ['ray-ask', '2027-03-07', 'By early March', 'Ask Dr Mukesh Ray to be principal supervisor and agree the topic', '', 'study'],
+    ['ray-ask', '2027-03-07', 'By early March', 'Ask Dr Mukesh Ray to be principal supervisor and agree the topic', 'UTS needs his agreement before you apply. The topics were settled on 22 December 2026 (Study tab, Research path).', 'study'],
     ['proposal', '2027-03-07', 'By early March', 'Write the research proposal', 'Coursework comes first in the evenings, with the proposal alongside until 11 March.', 'study'],
-    ['grs-ask', '2027-03-07', 'By early March', 'Ask the Graduate Research School how the capstone can be built on', 'Add the open questions: the transfer from part time, switching to full time mid-way, the stipend limits and how the repeated subject is ranked.', 'study'],
+    ['grs-ask', '2027-03-07', 'By early March', 'Ask the Graduate Research School how the capstone can be built on', 'Add the open questions: whether a planning thesis fits C03002, the transfer from part time, switching to full time mid-way, the stipend limits, whether a stipend won in March 2029 carries on through the transfer, and how the repeated subject is ranked.', 'study'],
     ['flooded', '2027-03-07', 'By early March', 'Read the University of Sydney thesis "Flooded by regulation"', '', 'study'],
     ['lib-search', '2027-03-07', 'By early March', 'Run a UTS Library database search to confirm the gap', '', 'study'],
     ['assess-17915', '2027-01-18', '', 'Add the 17915 Urban Project Part B assessments', 'From the subject outline, on the Study tab, so each one gets its study plan.', 'study'],
     ['assess-17913', '2027-03-15', '', 'Add the 17913 Urban Redevelopment assessments', 'From the subject outline, on the Study tab.', 'study'],
-    ['apply-place', '2027-03-11', '', 'Apply for a part-time research master\'s place from July 2027', 'Applications open 14 January. The scholarship round is tracked on the Study tab.', 'study'],
+    ['apply-place', '2027-03-11', '', 'Apply for a part-time research master\'s place from July 2027', 'Once Dr Ray has agreed to supervise. UTS\'s new application form opens mid to late January 2027. The scholarship round is tracked on the Study tab.', 'study'],
     ['degree', '2027-05-31', 'May 2027', 'Check that the Master of Urban Planning is formalised', '', 'study'],
     ['weight-1', '2027-05-31', 'May 2027', 'Weight stage 1: 108 kg, waist under 102 cm', '', 'health'],
     ['setup-research', '2027-06-30', 'May to June 2027', 'Set up the research: data sources, ethics and Dr Ray\'s feedback on the proposal', '', 'study'],
@@ -1172,10 +1172,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     ['capstone-paper', '2027-12-31', 'During 2027', 'Consider a short paper from the 17914 capstone', 'It strengthens later scholarship rounds.', 'study'],
     ['rego-transfer', '2028-01-03', '', 'Transfer the car registration', 'Within 14 days of 20 December: $42 fee plus stamp duty on the market value.', 'money'],
     ['ethics', '2028-06-30', 'During 2028', 'Ethics application', 'Timing to agree with Dr Ray.', 'study'],
-    ['stage1-assess', '2028-06-30', 'About mid-2028', 'Stage 1 assessment', '', 'study'],
+    ['stage1-assess', '2028-07-01', 'By about July 2028', 'Confirmation of candidature (stage 1)', 'Within 12 months of the July 2027 start, as a part-time research master\'s student.', 'study'],
+    ['phd-scope', '2029-03-31', 'Through 2028 and early 2029', 'Widen the project to PhD scope for the transfer', 'The home count becomes the PhD\'s first study.', 'study'],
     ['weight-3', '2028-06-30', 'Mid-2028', 'Weight stage 3: 93.5 kg', '', 'health'],
-    ['transfer-apply', '2028-12-31', 'Second half of 2028', 'Apply to transfer into the PhD', 'If progress is strong after the stage 1 assessment.', 'study'],
-    ['transfer-ok', '2028-12-31', 'Second half of 2028', 'Transfer into the PhD approved', 'Tick it once UTS approves: it is one of the triggers for the $195 step.', 'study'],
+    ['transfer-apply', '2029-04-30', 'Early 2029', 'Apply to transfer into the PhD', 'After about two part-time years (one full-time year), once a stage assessment is passed, with Dr Ray\'s and the research degree coordinator\'s recommendation.', 'study'],
+    ['transfer-ok', '2029-06-30', 'About mid-2029', 'Transfer into the PhD approved', 'Tick it once UTS approves. With a transfer no master\'s degree is awarded; the master\'s work carries into the PhD.', 'study'],
     ['masters-limit', '2031-06-30', 'Mid-2031', 'Fallback: finish the research master\'s within its 4-year part-time limit', 'Only if you are still in the master\'s.', 'study'],
     ['next-plan', '2031-12-26', '', 'Plan the next five years', '', 'rest']
   ];
@@ -1195,9 +1196,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var own = todoState().own.map(function (o) { return [o.id, o.due || '', o.due ? '' : 'Any time', o.title, '', 'rest', true]; });
     return TODOS.concat(basTodos(), roundTodos(), own);
   }
+  // Done according to the plan itself (Five Year Plan v43): the UTS Library database search was run on 22 Dec 2026. Untick to reopen.
+  var PLAN_DONE = { 'lib-search': '2026-12-22' };
   function todoDone(id) {
     if (id.indexOf('round-') === 0) { var st = roundState(id.slice(6)).st; return st === 'sent' || st === 'won' || st === 'no' || st === 'skip'; }
-    return !!todoState().done[id];
+    var dn = todoState().done; return id in dn ? !!dn[id] : !!PLAN_DONE[id];
   }
   function todoLead(t) { return /^bas-/.test(t[0]) ? 21 : /^round-/.test(t[0]) ? 45 : 30; }
   function todoWhen(t, key) { return t[1] ? (t[2] ? t[2] + ' · ' : '') + shortDate(t[1]) + ' ' + t[1].slice(0, 4) + ' · ' + dueLabel(t[1], key) : t[2]; }
@@ -1229,7 +1232,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   }
   function tickTodo(id) {
     if (id.indexOf('round-') === 0) { var r = id.slice(6), rs = roundState(r); setRound(r, { st: todoDone(id) ? 'prep' : 'sent' }); return; }
-    var s = todoState(); if (s.done[id]) delete s.done[id]; else s.done[id] = ymd(now()); setPrefObj('fn-todos', s);
+    var s = todoState(); if (todoDone(id)) { if (PLAN_DONE[id]) s.done[id] = false; else delete s.done[id]; } else s.done[id] = ymd(now()); setPrefObj('fn-todos', s);
   }
 
   // 2. Backup walk days: rain, heat or sore knees → low-impact cardio at Anytime Fitness Rhodes in the walk's slot (same earnings).
@@ -1264,7 +1267,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   // 3. Scholarship rounds: [closes, opens, for, note]. 2027 dates as UTS lists them; later years follow the same pattern (check each year).
   var ROUNDS = [['2027-03-11', '2027-01-14', 'For a July to November 2027 start', 'Bonus try: your transcript is still incomplete, and a miss does not count against you.'],
     ['2027-09-08', '2027-03-12', 'For a January 2028 start', 'Main try: complete transcript, the capstone and maybe the start of a paper.']];
-  (function () { for (var y = 2028; y <= 2031; y++) { ROUNDS.push([y + '-03-08', y + '-01-14', 'For a July ' + y + ' start', y === 2029 ? 'First round as a PhD candidate, if the transfer is through.' : 'Check the dates UTS lists for ' + y + '.']); ROUNDS.push([y + '-09-08', y + '-03-12', 'For a January ' + (y + 1) + ' start', 'Check the dates UTS lists for ' + y + '.']); } })();
+  (function () { for (var y = 2028; y <= 2031; y++) { ROUNDS.push([y + '-03-08', y + '-01-14', 'For a July ' + y + ' start', y === 2029 ? 'Target round: apply as a research master\'s student, for a stipend from July 2029 that carries into the PhD.' : 'Check the dates UTS lists for ' + y + '.']); ROUNDS.push([y + '-09-08', y + '-03-12', 'For a January ' + (y + 1) + ' start', y === 2029 ? 'Fallback if March misses: apply as a PhD candidate, for a stipend from January 2030.' : 'Check the dates UTS lists for ' + y + '.']); } })();
   var ROUND_DOCS = [['proposal', 'Research proposal'], ['cv', 'CV'], ['transcript', 'Academic transcript'], ['supervisor', 'Dr Ray\'s support as principal supervisor'], ['referees', 'Referees'], ['output', 'Research output, if any (a capstone paper)']];
   var ROUND_ST = [['todo', 'Not started'], ['prep', 'Preparing'], ['sent', 'Submitted'], ['won', 'Offered'], ['no', 'Not successful'], ['skip', 'Skipped']];
   function roundState(r) { var a = prefObj('fn-apps', {}); return Object.assign({ st: 'todo', docs: {} }, a[r] || {}); }
@@ -1364,7 +1367,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     var k = stepNo(), t = carState().t;
     if (k === 0 && t.ins && t.ctp && ymd(d) >= '2028-01-01') return { k: 1, text: 'The car is yours and the real insurance and green slip costs are known, so step 1\'s trigger has happened.' };
     if (k === 1) {
-      if (todoDone('transfer-ok')) return { k: 2, text: 'The transfer into the PhD is approved, so step 2\'s trigger has happened.' };
       var rc = realCarCosts(d);
       if (rc && rc.weeks >= 26 && rc.perWeek <= rc.plan) return { k: 2, text: 'Six months of real car costs average ' + money(rc.perWeek, true) + ' a week, at or under the ' + money(rc.plan, true) + ' estimate, so step 2\'s trigger has happened.' };
     }
@@ -1857,16 +1859,23 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       '<section class="card"><div class="card-head"><h3 class="heading">This week</h3><span class="fig-sm">' + hm(total) + ' / ' + hm(weekStudyMin(d)) + '</span></div>' + bar('study', total / weekStudyMin(d), '', '') + perDay + '</section>' +
       progCard + researchCard(d) + roundCard(d) + tlCard;
   }
-  // Research path (Five Year Plan v32): research master's part time from July 2027, then the PhD. Replaces the job search.
+  // Research path (Five Year Plan v43, topics settled 22 Dec 2026): research master's part time from July 2027, then the transfer into the PhD about mid-2029.
   var RESEARCH = [
-    ['2027-03-07', 'Proposal and Dr Mukesh Ray as principal supervisor', 'By early March 2027: topic agreed, proposal written'],
-    ['2027-03-11', 'Apply for a July 2027 start and the first scholarship round', 'Round opens 14 Jan; a bonus try'],
+    ['2027-03-07', 'Agreement from Dr Mukesh Ray to supervise; proposal written', 'By early March 2027. UTS needs his agreement before you apply'],
+    ['2027-03-11', 'Apply for a July 2027 start and the first scholarship round', 'New application form opens mid to late January; the round is a bonus try'],
     ['2027-05-02', 'Master of Urban Planning finishes', 'Degree formalised in May'],
     ['2027-07-01', 'Research master\'s starts, part time', 'Master of Built Environment (Research), with or without a scholarship'],
     ['2027-09-08', 'Main scholarship try, for a January 2028 start', 'Round opens 12 Mar; complete transcript by then'],
-    ['2028-06-30', 'Stage 1 assessment', 'About mid-2028'],
-    ['2028-12-31', 'Transfer into the PhD', 'Second half of 2028 if progress is strong'],
-    ['2029-03-08', 'First PhD scholarship round', 'Stipend from July 2029 if it succeeds; then every March and September']
+    ['2028-07-01', 'Confirmation of candidature (stage 1)', 'Within 12 months, by about July 2028. Then widen the project to PhD scope'],
+    ['2029-03-08', 'Target scholarship round, as a research master\'s student', 'Stipend from July 2029 if it succeeds'],
+    ['2029-06-30', 'Transfer into the PhD', 'About mid-2029, after about two part-time years; no master\'s degree is awarded'],
+    ['2029-09-08', 'Fallback scholarship round, as a PhD candidate', 'Stipend from January 2030 if March missed; then every March and September']
+  ];
+  var RESEARCH_TOPICS = [
+    ['Research master\'s, part time from July 2027', 'How many homes do NSW\'s low and mid-rise and transport-oriented development reforms allow on flood-prone land in Greater Sydney? A Sydney-wide count on the official flood maps (a missing map is itself a finding), plus three or four council case studies.'],
+    ['PhD, after the transfer about mid-2029', 'One main question: are the reforms putting new homes in flood risk the planning system can\'t see, and who should pay to make that growth safe? The home count carries in as the first study.'],
+    ['PhD study: what the flood maps miss', 'Your own overland-flow layer for Greater Sydney, checked against the 2022 floods, finds reform-enabled homes on flow paths the official maps don\'t show, and who lives there.'],
+    ['PhD study: who pays for the flood works', 'Can the land value the reforms create pay for the drainage and overland-flow works those areas need: a levy, a developer contribution or a council charge?']
   ];
   function researchCard(d) {
     var key = ymd(d), next = null;
@@ -1875,8 +1884,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
       return '<div class="tl-row' + (isNext ? ' now' : past ? '' : ' future') + '"><span class="tl-dot" aria-hidden="true"></span><span class="row-main"><span class="eyebrow">' + shortDate(r[0]) + ' ' + r[0].slice(0, 4) + (isNext ? ' · next' : '') + '</span><span class="row-title">' + esc(r[1]) + '</span><span class="row-sub">' + esc(r[2]) + '</span></span><span></span></div>';
     }).join('');
     var left = next ? daysBetween(key, next[0]) : 0;
-    return '<section class="card a-study"><span class="eyebrow l-study">Research path · UTS</span>' +
-      '<h3 class="heading" style="max-width:26ch">Flood risk and housing reform in Greater Sydney</h3>' +
+    return '<section class="card a-study"><span class="eyebrow l-study">Research path · UTS · topics settled 22 Dec 2026</span>' +
+      '<h3 class="heading" style="max-width:28ch">Building on the floodplain? Housing reform and flood-prone land in Greater Sydney</h3>' +
+      '<div class="list">' + RESEARCH_TOPICS.map(function (t) { return '<div class="row"><div class="row-main"><span class="row-title">' + esc(t[0]) + '</span><span class="row-sub">' + esc(t[1]) + '</span></div><span></span><span></span></div>'; }).join('') + '</div>' +
+      '<span class="caption">Dr Mukesh Ray as principal supervisor (not asked yet). Sydney is the test case for growing cities worldwide; Auckland is in the literature review only.</span>' +
       (next ? '<span class="body" style="color:var(--ink)">Next: ' + esc(next[1].charAt(0).toLowerCase() + next[1].slice(1)) + ' · ' + (left > 0 ? left + ' days' : 'today') + '</span>' : '') +
       '<div class="timeline">' + rows + '</div><span class="caption">Dates as UTS lists them for 2027; check each year.</span></section>';
   }
@@ -2342,7 +2353,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
     }).join('');
     return '<section class="card"><div class="card-head"><h3 class="heading">Daily target, step by step</h3><span class="caption">' + (mine ? 'now ' + money(weekTarget(d)) + ' a week' : money(1610) + ' a week in 2027') + '</span></div>' +
       '<p class="body" style="margin:0">' + (mine ? 'Lower the target only once a step\'s trigger has happened. Today and the timetable then finish the day earlier. ' + (sb && user && state.dbV6 ? 'Your choice follows your account onto every device.' : 'Your choice is kept on this phone until the one-time database update for version 1.9 is done.') : 'The Splend year stays at ' + money(1610) + ' a week ($230 a day, every day). The steps below still assume six driving days a week and can be chosen once the car is yours (from 20 December 2027).') + '</p>' +
-      '<div class="list">' + rows + '</div><h4 class="eyebrow">Once a scholarship starts (July 2029 at the earliest as a PhD candidate)</h4><div class="list">' + stip + '</div>' +
+      '<div class="list">' + rows + '</div><h4 class="eyebrow">Once a scholarship starts (target July 2029 through the March 2029 round; fallback January 2030)</h4><div class="list">' + stip + '</div>' +
       '<span class="caption">From the Five Year Plan: each $70 a week less (about $10 a day over seven days) costs about $28 a week in cash, because costs and the set-aside fall too. Check the stipend-phase tax with your accountant.</span></section>';
   }
   // Real charging average: total charged ÷ days from the first charge up to (not including) the given date.
