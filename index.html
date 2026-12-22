@@ -360,7 +360,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.14.1';
+  var APP_VERSION = '1.14.2';
   // Five Year Plan (v32): the routine starts Monday 28 December 2026 and the plan runs to Sunday 26 December 2031.
   var PLAN_START = '2026-12-28', PLAN_END = '2031-12-26';
   // Two kinds of day. Walk days (Tue, Thu, Sat, Sun): 4 h 55 normal rate + 1 h home trip. Gym days (Mon, Wed, Fri): 4 h 15 normal rate + 2 h destination trips (to the gym, then home).
@@ -1268,7 +1268,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--gold); }
   // 3. Scholarship rounds: [closes, opens, for, note]. 2027 dates as UTS lists them; later years follow the same pattern (check each year).
   var ROUNDS = [['2027-03-11', '2027-01-14', 'For a July to November 2027 start', 'Bonus try: your transcript is still incomplete, and a miss does not count against you.'],
     ['2027-09-08', '2027-03-12', 'For a January 2028 start', 'Main try: complete transcript, the capstone and maybe the start of a paper.']];
-  (function () { for (var y = 2028; y <= 2031; y++) { ROUNDS.push([y + '-03-08', y + '-01-14', 'For a July ' + y + ' start', y === 2028 ? 'Bonus try: if it succeeds, the stipend starts in July 2028 and you could switch to full time then (stipend plus 1, 2 or 3 driving days leaves about $159, $291 or $423 a week spare).' : y === 2029 ? 'Target round: apply as a research master\'s student, for a stipend from July 2029 that carries into the PhD.' : 'Check the dates UTS lists for ' + y + '.']); ROUNDS.push([y + '-09-08', y + '-03-12', 'For a January ' + (y + 1) + ' start', y === 2029 ? 'Fallback if March misses: apply as a PhD candidate, for a stipend from January 2030.' : 'Check the dates UTS lists for ' + y + '.']); } })();
+  (function () { for (var y = 2028; y <= 2031; y++) { ROUNDS.push([y + '-03-08', y + '-01-14', 'For a July ' + y + ' start', y === 2028 ? 'Bonus try: if it succeeds, the stipend starts in July 2028 and you could switch to full time then (stipend plus 1, 2 or 3 driving days leaves about $159, $262 or $347 a week after everything, with the 2028 driving taxed at the higher 2028 rate).' : y === 2029 ? 'Target round: apply as a research master\'s student, for a stipend from July 2029 that carries into the PhD.' : 'Check the dates UTS lists for ' + y + '.']); ROUNDS.push([y + '-09-08', y + '-03-12', 'For a January ' + (y + 1) + ' start', y === 2029 ? 'Fallback if March misses: apply as a PhD candidate, for a stipend from January 2030.' : 'Check the dates UTS lists for ' + y + '.']); } })();
   var ROUND_DOCS = [['proposal', 'Research proposal'], ['cv', 'CV'], ['transcript', 'Academic transcript'], ['supervisor', 'Dr Ray\'s support as principal supervisor'], ['referees', 'Referees'], ['output', 'Research output, if any (a capstone paper)']];
   var ROUND_ST = [['todo', 'Not started'], ['prep', 'Preparing'], ['sent', 'Submitted'], ['won', 'Offered'], ['no', 'Not successful'], ['skip', 'Skipped']];
   function roundState(r) { var a = prefObj('fn-apps', {}); return Object.assign({ st: 'todo', docs: {} }, a[r] || {}); }
