@@ -456,9 +456,16 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.16.3';
-  // Five Year Plan (v32): the routine starts Monday 28 December 2026 and the plan runs to Sunday 26 December 2031.
-  var PLAN_START = '2026-12-28', PLAN_END = '2031-12-26';
+  var APP_VERSION = '1.17.0';
+  // The routine starts Monday 4 January 2027 (moved a week on his word, 27 Dec 2026: "delay the Field Notes start by exactly one week";
+  // the Five Year Plan said Monday 28 December 2026). The plan still runs to Sunday 26 December 2031.
+  var PLAN_START = '2027-01-04', PLAN_END = '2031-12-26';
+  // Before the start nothing is planned or counted: no targets, no missed days, no prompts. Anything logged is kept as usual.
+  function preStart(d) { return ymd(d || now()) < PLAN_START; }
+  function startDate() { return parseYmd(PLAN_START); }
+  function startIn(d) { var n = daysBetween(ymd(d || now()), PLAN_START); return n === 1 ? 'tomorrow' : 'in ' + n + ' days'; }
+  function startLabel() { var sd = startDate(); return DAYS[sd.getDay()] + ' ' + sd.getDate() + ' ' + MONTHS[sd.getMonth()]; }
+  function startNote() { return '<div class="notice">Your routine starts ' + startLabel() + ', ' + startIn() + '. Until then there are no targets and nothing counts as missed; anything you log is kept.</div>'; }
   // Two kinds of day. Walk days (Tue, Thu, Sat, Sun): 4 h 55 normal rate + 1 h home trip. Gym days (Mon, Wed, Fri): 4 h 15 normal rate + 2 h destination trips (to the gym, then home).
   // Gym days (Mon, Wed, Fri): 6 h normal + 1 h towards the gym + 1 h home = 8 h online.
   // From 21 December 2026 (Istvan's week): until the car is his, the same day all seven days, $230 a day ($1,610 a week):
@@ -1071,8 +1078,8 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   function inWeek(list, ws) { var a = ymd(ws), b = ymd(addDays(ws, 7)); return list.filter(function (r) { return r.date >= a && r.date < b; }); }
   function driveMin(s) { return (Number(s.normalMin) || 0) + (Number(s.homeMin) || 0); }
   function sum(list, f) { return list.reduce(function (t, r) { return t + (Number(f(r)) || 0); }, 0); }
-  function weekNumber(d) { var start = parseYmd(PLAN_START); /* week 1 starts Monday 28 Dec 2026 */ var diff = Math.floor((weekStart(d) - start) / 864e5 / 7); return diff + 1; }
-  var PLAN_WEEKS = 261; // Mon 28 Dec 2026 to Sun 26 Dec 2031
+  function weekNumber(d) { var start = parseYmd(PLAN_START); /* week 1 starts on PLAN_START (Monday 4 Jan 2027) */ var diff = Math.floor((weekStart(d) - start) / 864e5 / 7); return diff + 1; }
+  var PLAN_WEEKS = Math.ceil((Math.round((parseYmd(PLAN_END) - parseYmd(PLAN_START)) / 864e5) + 1) / 7); // Mon 4 Jan 2027 to Fri 26 Dec 2031: 260 weeks (261 from 28 Dec 2026)
   // Plan years: 1 to Sun 26 Dec 2027, 2 to 31 Dec 2028, then the calendar years 2029, 2030 and 2031 (to 26 Dec).
   function planYear(d) { var k = ymd(d); return k <= '2027-12-26' ? 1 : k <= '2028-12-31' ? 2 : k <= '2029-12-31' ? 3 : k <= '2030-12-31' ? 4 : 5; }
 
@@ -1203,7 +1210,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
         '<div class="head-row"><div><span class="head-date">' + longDate(d) + ', ' + clockAp(nowMin(d)) + '</span><h1 class="head-title">' + esc(title) + '</h1></div>' +
         '<button type="button" class="icon-btn" data-act="settings" aria-label="Settings">' + icon('gear', 20) + '</button></div></header>';
     }
-    return '<header class="ptitle"><h1>' + esc(title) + '</h1>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + '</header>';
+    return '<header class="ptitle"><h1>' + esc(title) + '</h1>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + '</header>' + (preStart(d) ? startNote() : '');
   }
 
   /* ---------------- views ---------------- */
@@ -1255,8 +1262,8 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
 
   // 1. Plan to-dos from the Five Year Plan v33: [id, due (or '' for any time), when, title, note, area]. BAS and scholarship rounds are added below.
   var TODOS = [
-    ['opening-balances', '2026-12-28', '', 'Enter each bank account\'s opening balance', 'Money → Bank accounts → Start: ANZ Plus Everyday and Savings (tax), the balance at the start of the day.', 'money'],
-    ['weigh-first', '2026-12-27', '', 'First weigh-in and waist measure', 'Weight Loss Plan: Sunday morning, before breakfast.', 'health'],
+    ['opening-balances', PLAN_START, '', 'Enter each bank account\'s opening balance', 'Money → Bank accounts → Start: ANZ Plus Everyday and Savings (tax), the balance at the start of the day.', 'money'],
+    ['weigh-first', ymd(addDays(parseYmd(PLAN_START), -1)), '', 'First weigh-in and waist measure', 'Weight Loss Plan: Sunday morning, before breakfast.', 'health'],
     ['gp-check', '', 'Any time', 'Book the GP check from the Weight Loss Plan', 'Not booked yet. It also covers the walking pace and any knee soreness. Add the date as your own to-do once it is booked.', 'health'],
     ['affinity-quote', '', 'Any time', 'Ask for the Uber Affinity pay-per-km insurance quote', 'In the Uber Driver app. Enter it under Money → Car handover → Insurance quotes.', 'money'],
     ['ray-ask', '2027-03-07', 'By early March', 'Ask Dr Mukesh Ray to be principal supervisor and agree the topic', 'UTS needs his agreement before you apply. The topics were settled on 22 December 2026 (Study tab, Research path).', 'study'],
@@ -1362,6 +1369,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   function walkDayOf(d) { return GYM_DAYS.indexOf(d.getDay()) < 0 && !(stipendOn(d) && !drivingDay(d)); }
   function backupCard(d) {
     var nm = nowMin(d), tom = nm >= 1200, day = tom ? addDays(d, 1) : d, k = ymd(day), on = backupOn(day);
+    if (preStart(day)) return '';
     if (!walkDayOf(day) || (!on && !tom && nm >= 450)) return '';
     return '<section class="card a-health"><span class="eyebrow l-health">' + (tom ? 'Tomorrow' : 'Today') + ' · walk day</span><span class="title">' + (on ? 'Backup day: 55 min cardio at the gym' : 'Rain, heat or sore knees?') + '</span>' +
       '<span class="body" style="color:var(--ink)">' + (on ? 'Walk to ' + GYM_NAME + ' at 6:15 as on a gym day and do 55 minutes on the elliptical or treadmill. The rest of the day doesn\'t change.' : 'Switch the walk to 55 minutes on the elliptical or treadmill at ' + GYM_NAME + ', in the same 6:15 slot. The rest of the day doesn\'t change.') + '</span>' +
@@ -1570,8 +1578,13 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
       '<button type="button" data-act="tab" data-v="study">' + ring(studyToday / sch.studyTarget, 'study', hm(studyToday), 'of ' + hm(sch.studyTarget), false, 'Study today ' + hm(studyToday) + ' of ' + hm(sch.studyTarget)) + '<strong>Study</strong></button>' +
       '<button type="button" data-act="tab" data-v="health">' + ring(exDone || keptDay(d) ? 1 : 0, 'health', exDone || keptDay(d) ? 'Done' : 'Not yet', exDone === 'gym' ? 'gym' : exDone ? 'walk' : '', false, 'Exercise today: ' + (exDone || keptDay(d) ? 'done' : 'not yet')) + '<strong>Exercise</strong></button></div></section>';
 
-    var nowCard;
-    if (cur) {
+    var nowCard, pre = preStart(d);
+    if (pre) {
+      var sd = startDate(), ss = schedule(sd);
+      nowCard = '<section class="card a-rest has-illo" aria-label="Now">' + illo('sunrise', 'corner') + '<span class="eyebrow l-rest">Your routine starts ' + startIn(d) + '</span><span class="title">' + startLabel() + '</span>' +
+        '<span class="body" style="color:var(--ink)">Until then there are no targets and nothing counts as missed. Day one starts with the alarm at 6:00, ' + (ss.gym ? 'the gym' : 'the Homebush Bay walk') + ' at 6:15 and driving from ' + clock(ss.driveStart) + '.</span>' +
+        '<span class="caption">Anything you log before then is kept as usual.</span></section>';
+    } else if (cur) {
       var area = cur[2] === 'commute' ? 'work' : (cur[2] === 'neutral' ? 'rest' : cur[2]);
       var left = cur[1] - nm, frac = (nm - cur[0]) / (cur[1] - cur[0]);
       var nk = blockIllo(cur[3]), btn = nowAction(d, cur);
@@ -1585,26 +1598,27 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     }
 
     // Up next: the next three blocks (5-minute breaks left out); the whole day opens on tap
-    var upSch = nm >= DAY_END ? schedule(addDays(d, 1)) : sch, from = nm >= DAY_END || nm < DAY_START ? 0 : (cur ? cur[1] : nm);
+    var upSch = pre ? schedule(startDate()) : nm >= DAY_END ? schedule(addDays(d, 1)) : sch, from = pre || nm >= DAY_END || nm < DAY_START ? 0 : (cur ? cur[1] : nm);
     var ups = upSch.blocks.filter(function (b) { return b[0] >= from && !(b[2] === 'neutral' && b[1] - b[0] < 10); }).slice(0, 3);
-    var upNext = '<section class="card" aria-label="Up next"><div class="card-head"><h2 class="heading">Up next</h2><span class="caption">' + (nm >= DAY_END ? 'Tomorrow' : DAYS[d.getDay()]) + '</span></div><div>' +
+    var upNext = '<section class="card" aria-label="Up next"><div class="card-head"><h2 class="heading">Up next</h2><span class="caption">' + (pre ? 'First day, ' + shortDate(PLAN_START) : nm >= DAY_END ? 'Tomorrow' : DAYS[d.getDay()]) + '</span></div><div>' +
       (ups.length ? ups.map(function (b) { var ar = b[2] === 'commute' ? 'work' : b[2] === 'neutral' ? 'rest' : b[2];
         return '<div class="uprow"><span class="t">' + clock(b[0]) + '</span><span><span class="dot f-' + ar + '" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px"></span>' + esc(b[3]) + '</span><span class="d">' + dur(b[1] - b[0]) + '</span></div>'; }).join('')
         : '<div class="uprow"><span class="t">10:00</span><span>Sleep</span><span class="d">up at 6:00</span></div>') + '</div>' +
-      '<button type="button" class="btn btn-secondary btn-small" data-act="day">' + icon('clock', 18) + 'See your whole day</button></section>';
+      '<button type="button" class="btn btn-secondary btn-small" data-act="day">' + icon('clock', 18) + (pre ? 'See the whole first day' : 'See your whole day') + '</button></section>';
 
     var ws = weekStart(d), wShifts = inWeek(state.shifts, ws);
     var wDrive = sum(wShifts, driveMin), wEarn = sum(wShifts, function (s) { return s.receipts; });
     var wStudy = 0, wEx = 0, dayIdx = (d.getDay() + 6) % 7 + 1;
     for (var i = 0; i < 7; i++) { var k = ymd(addDays(ws, i)); var dd = dayDoc(k); wStudy += Number(dd.studyMin) || 0; if (keptDay(addDays(ws, i))) wEx++; }
     var todayEarn = sum(shiftsOn(key), function (s) { return s.receipts; });
-    var weekLine = '<button type="button" class="oneline" data-act="week" aria-label="This week, open details"><span class="ol-main"><span class="ol-title">This week · day ' + dayIdx + ' of 7</span>' +
+    var weekLine = pre ? '<button type="button" class="oneline" data-act="week" aria-label="This week, open details"><span class="ol-main"><span class="ol-title">This week · before the start</span><span class="ol-sub">Week 1 starts ' + shortDate(PLAN_START) + '; nothing is counted until then</span></span><span class="ol-chev">' + icon('chev', 18) + '</span></button>' :
+      '<button type="button" class="oneline" data-act="week" aria-label="This week, open details"><span class="ol-main"><span class="ol-title">This week · day ' + dayIdx + ' of 7</span>' +
       '<span class="ol-sub">Driving ' + Math.round(clamp(wDrive / weekDriveMin(d)) * 100) + '%, study ' + Math.round(clamp(wStudy / weekStudyMin(d)) * 100) + '%, exercise ' + wEx + ' of 7</span></span><span class="ol-chev">' + icon('chev', 18) + '</span></button>';
     var lw = liveWeek(d);
-    var moneyLine = '<button type="button" class="oneline" data-act="money-today" aria-label="Money today, open details"><span class="ol-main"><span class="ol-title">' + (dayTarget(d) ? money(todayEarn) + ' of ' + money(dayTarget(d)) + ' today' : 'No driving today') + '</span>' +
-      '<span class="ol-sub">Week: ' + money(lw.earn) + ' of ' + money(weekTarget(d)) + ' · break-even ' + money(lw.breakEven) + '</span></span><span class="ol-chev">' + icon('chev', 18) + '</span></button>';
+    var moneyLine = '<button type="button" class="oneline" data-act="money-today" aria-label="Money today, open details"><span class="ol-main"><span class="ol-title">' + (pre ? money(todayEarn) + ' earned today' : dayTarget(d) ? money(todayEarn) + ' of ' + money(dayTarget(d)) + ' today' : 'No driving today') + '</span>' +
+      '<span class="ol-sub">' + (pre ? 'Week: ' + money(lw.earn) + ' earned · targets start ' + shortDate(PLAN_START) : 'Week: ' + money(lw.earn) + ' of ' + money(weekTarget(d)) + ' · break-even ' + money(lw.breakEven)) + '</span></span><span class="ol-chev">' + icon('chev', 18) + '</span></button>';
 
-    return hero('today', (d.getHours() < 12 ? 'Good morning' : d.getHours() < 17 ? 'Good afternoon' : 'Good evening') + ', Istvan', '') + notice() + nowCard + rings + upNext + comingUpCard(d) + weekLine + moneyLine;
+    return hero('today', (d.getHours() < 12 ? 'Good morning' : d.getHours() < 17 ? 'Good afternoon' : 'Good evening') + ', Istvan', '') + notice() + nowCard + (pre ? '' : rings) + upNext + comingUpCard(d) + weekLine + moneyLine;
   }
 
   // The one action that fits the block you are in (design principle 4: Today takes the one action that fits now).
@@ -1642,7 +1656,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     var key = ymd(d), out = [], tom = nowMin(d) >= 1200;
     ACCOUNTS.forEach(function (a) { var bal = balance(a[0]); if (bal != null && bal < 0) out.push({ u: 1, k: key, when: 'Now', area: 'money', r: 0, title: a[1] + ' is in the red', sub: '−' + money(-bal, true) + ' in the account', act: 'tab', v: 'money' }); });
     var bk = backupCard(d); if (bk) out.push({ u: tom ? 0 : 1, k: tom ? ymd(addDays(d, 1)) : key, when: tom ? 'Tomorrow' : 'Today', area: 'health', r: 0, title: backupOn(tom ? addDays(d, 1) : d) ? 'Backup day: cardio at the gym' : 'Rain, heat or sore knees?', sub: 'Swap the bay walk for 55 minutes of cardio at the gym', html: bk });
-    if (lighterDay(d)) out.push({ u: 1, k: ymd(addDays(d, 1)), when: 'Tomorrow', area: 'rest', r: 0, title: 'Take it easier tomorrow', sub: 'Two of your last three check-ins were low.', html: '<h2 class="title" id="sheet-title">Take it easier tomorrow</h2><p class="body" style="margin:0">Two of your last three check-ins were low. ' + lightDay(d) + '</p>' });
+    if (lighterDay(d) && !preStart(addDays(d, 1))) out.push({ u: 1, k: ymd(addDays(d, 1)), when: 'Tomorrow', area: 'rest', r: 0, title: 'Take it easier tomorrow', sub: 'Two of your last three check-ins were low.', html: '<h2 class="title" id="sheet-title">Take it easier tomorrow</h2><p class="body" style="margin:0">Two of your last three check-ins were low. ' + lightDay(d) + '</p>' });
     var sch = schedule(d); if (sch.study) out.push({ u: 0, k: key, when: 'Today', area: 'study', r: 0, title: 'Study day', sub: 'No driving today. The timetable is a draft until the full-time week is set.' });
     var tr = stepTrigger(d); if (tr) out.push({ u: 1, k: key, when: 'Now', area: 'money', r: 0, title: 'You can lower the daily target', sub: tr.text, html: triggerCard(d) });
     var won = roundWon(); if (won && !stipendCfg()) out.push({ u: 1, k: key, when: 'Now', area: 'study', r: 0, title: 'Scholarship offered', sub: 'Set up the stipend phase so the week follows it.', act: 'stipend' });
@@ -1677,11 +1691,11 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
 
   // Full day: the timeline and every block, opened from Up next
   function daySheet() {
-    var d = now(), nm = nowMin(d), late = nm >= DAY_END; if (late) d = addDays(new Date(d.getFullYear(), d.getMonth(), d.getDate()), 1);
+    var d = now(), nm = nowMin(d), late = nm >= DAY_END, first = preStart(late ? addDays(d, 1) : d); if (first) { d = startDate(); late = false; nm = -1; } else if (late) d = addDays(new Date(d.getFullYear(), d.getMonth(), d.getDate()), 1);
     var sch = schedule(d), dayFrac = late ? 0 : clamp((nm - DAY_START) / (DAY_END - DAY_START)); if (late) nm = -1;
     var tl = '', legend = { health: 'Exercise', work: 'Driving', money: 'Charge + meals', study: 'Study' };
     sch.blocks.forEach(function (b) { tl += '<div class="f-' + b[2] + '" style="flex:' + (b[1] - b[0]) + '"></div>'; });
-    openSheet('<h2 class="title" id="sheet-title">' + (late ? 'Tomorrow, ' : 'Today, ') + DAYS[d.getDay()] + '</h2>' +
+    openSheet('<h2 class="title" id="sheet-title">' + (first ? 'First day, ' + startLabel() : (late ? 'Tomorrow, ' : 'Today, ') + DAYS[d.getDay()]) + '</h2>' +
       '<div class="tl-wrap"><div class="tl" role="img" aria-label="Day timeline, 6:00 am to 10:00 pm">' + tl + '</div>' + (nm >= DAY_START && nm <= DAY_END ? '<div class="tl-now" aria-hidden="true" style="left:' + (dayFrac * 100).toFixed(1) + '%"></div>' : '') + '</div>' +
       '<div class="tl-ends caption"><span>6:00</span><span>' + (nm >= DAY_START && nm <= DAY_END ? 'Now ' + clock(nm) : '') + '</span><span>10:00 pm</span></div>' +
       '<div class="legend-row caption">' + Object.keys(legend).map(function (k) { return '<span><span class="dot f-' + k + '"></span>' + legend[k] + '</span>'; }).join('') + '</div>' +
@@ -1703,6 +1717,9 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   }
   function weekSheet() {
     var d = now(), ws = weekStart(d), wShifts = inWeek(state.shifts, ws), dayIdx = (d.getDay() + 6) % 7 + 1;
+    if (preStart(d)) { var pd = sum(wShifts, driveMin), pe = sum(wShifts, function (s) { return s.receipts; }), pst = 0; for (var pi = 0; pi < 7; pi++) pst += Number(dayDoc(ymd(addDays(ws, pi))).studyMin) || 0;
+      return openSheet('<h2 class="title" id="sheet-title">This week</h2><p class="body" style="margin:0">Week 1 of the routine starts ' + startLabel() + '. Until then there are no targets and nothing counts as missed.</p>' +
+        '<div class="kv">' + kvRow('Driving logged', hm(pd)) + kvRow('Study logged', hm(pst)) + kvRow('Earned, tolls not counted', money(pe, true)) + '</div><button type="button" class="btn btn-secondary" data-act="close">Close</button>', true); }
     var wDrive = sum(wShifts, driveMin), wEarn = sum(wShifts, function (s) { return s.receipts; }), wStudy = 0, wEx = 0;
     for (var i = 0; i < 7; i++) { var dt = addDays(ws, i); wStudy += Number(dayDoc(ymd(dt)).studyMin) || 0; if (keptDay(dt)) wEx++; }
     var aDrive = avg4(d, function (x) { return sum(shiftsOn(ymd(x)), driveMin); }), aStudy = avg4(d, function (x) { return Number(dayDoc(ymd(x)).studyMin) || 0; }), aEarn = avg4(d, function (x) { return sum(shiftsOn(ymd(x)), function (s) { return s.receipts; }); });
@@ -1721,9 +1738,9 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     var d = now(), key = ymd(d), ws = weekStart(d), todayEarn = sum(shiftsOn(key), function (s) { return s.receipts; });
     var taxKey = 'w' + ymd(ws), taxDone = Number((state.tax[taxKey] || {}).amount) || 0, wr = weekReserve(ws), taxGoal = wr.days ? wr.target : taxPlan(d);
     openSheet('<h2 class="title" id="sheet-title">Money today</h2>' +
-      '<span class="fig-lg">' + money(todayEarn, true) + ' <span class="caption">' + (dayTarget(d) ? 'of ' + money(dayTarget(d)) + ' target' : 'no driving today') + '</span></span>' +
-      bar('money', todayEarn / dayTarget(d), '', '', { lg: true }) +
-      '<span class="caption">' + (!dayTarget(d) ? 'Study day: no driving planned.' : todayEarn >= dayTarget(d) ? 'Target met for today.' : money(dayTarget(d) - todayEarn, true) + ' to today’s target.') + '</span>' +
+      '<span class="fig-lg">' + money(todayEarn, true) + ' <span class="caption">' + (preStart(d) ? 'earned today' : dayTarget(d) ? 'of ' + money(dayTarget(d)) + ' target' : 'no driving today') + '</span></span>' +
+      (preStart(d) ? '' : bar('money', todayEarn / dayTarget(d), '', '', { lg: true })) +
+      '<span class="caption">' + (preStart(d) ? 'Targets start ' + startLabel() + '.' : !dayTarget(d) ? 'Study day: no driving planned.' : todayEarn >= dayTarget(d) ? 'Target met for today.' : money(dayTarget(d) - todayEarn, true) + ' to today’s target.') + '</span>' +
       liveCard(d, true) +
       '<div style="display:flex;gap:16px;align-items:center">' + ring(taxDone / taxGoal, 'money', 'Tax', Math.round(clamp(taxDone / taxGoal) * 100) + '%', false, 'Tax account: ' + money(taxDone, true) + ' of ' + money(taxGoal, true) + ' set aside this week') +
       '<div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:0"><span class="eyebrow l-money">Tax account · this week</span><span class="fig">' + money(taxDone, true) + ' / ' + money(taxGoal, true) + '</span>' +
@@ -1734,7 +1751,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   function longViewCard(d) {
     var wn = weekNumber(d), done = COURSE.filter(function (c) { return finalMark(c) != null; }).length;
     return '<section class="card" aria-label="The long view"><h3 class="heading">The long view</h3>' +
-      bar('rest', Math.max(0, wn) / PLAN_WEEKS, 'Five-year plan', wn >= 1 ? 'Year ' + planYear(d) + ' of 5 · week ' + Math.min(wn, PLAN_WEEKS) + ' / ' + PLAN_WEEKS : 'Starts Mon 28 Dec 2026') +
+      bar('rest', Math.max(0, wn) / PLAN_WEEKS, 'Five-year plan', wn >= 1 ? 'Year ' + planYear(d) + ' of 5 · week ' + Math.min(wn, PLAN_WEEKS) + ' / ' + PLAN_WEEKS : 'Starts ' + shortDate(PLAN_START) + ' ' + PLAN_START.slice(0, 4)) +
       bar('study', done / COURSE.length, 'Master of Urban Planning', done + ' / ' + COURSE.length + ' subjects · ends May 2027') + bar('work', splendInfo(d).pct, 'Splend term', splendInfo(d).left ? 'Ends ' + longDate(splendInfo(d).last) + ' · ' + splendInfo(d).left + ' weeks to go' : 'Finished') + '</section>';
   }
 
@@ -1872,18 +1889,19 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
         '<span class="row-sub">' + (k != null ? k + ' km' : 'running') + (s.endedAt ? ' · ' + hm(stintMin(s)) : '') + (s.tolls ? ' · tolls ' + money(s.tolls, true) : '') + (s.note ? ' · ' + esc(s.note) : '') + '</span></div>' +
         '<span class="fig-sm">' + (online && s.endedAt ? money(s.earned, true) : '') + '</span><button class="link-btn" data-act="del" data-c="stints" data-id="' + esc(s.id) + '" aria-label="Delete stint">Delete</button></div>';
     }).join('');
-    var todayCard = '<section class="card"><div class="card-head"><h3 class="heading">Today</h3><span class="fig-sm">' + money(realToday, true) + ' / ' + money(dayTarget(d)) + '</span></div>' +
-      bar('work', realToday / dayTarget(d), '', '', {}) +
+    var pre = preStart(d);
+    var todayCard = '<section class="card"><div class="card-head"><h3 class="heading">Today</h3><span class="fig-sm">' + money(realToday, true) + (pre ? '' : ' / ' + money(dayTarget(d))) + '</span></div>' +
+      (pre ? '' : bar('work', realToday / dayTarget(d), '', '', {})) +
       '<span class="caption">' + (paidToday ? 'Paid ' + money(paidToday, true) + (tollsToday ? ', of which ' + money(tollsToday, true) + ' paid back tolls' : '') + '. ' : '') +
-      (!dayTarget(d) ? 'Study day: no driving planned.' : realToday >= dayTarget(d) ? 'Target met.' : realToday >= dayBreakeven(d) ? 'Above break-even, ' + money(dayTarget(d) - realToday, true) + ' to target.' : money(dayBreakeven(d) - realToday, true) + ' to break-even (' + money(dayBreakeven(d), true) + ').') + '</span>' +
+      (pre ? 'No target before ' + startLabel() + '.' : !dayTarget(d) ? 'Study day: no driving planned.' : realToday >= dayTarget(d) ? 'Target met.' : realToday >= dayBreakeven(d) ? 'Above break-even, ' + money(dayTarget(d) - realToday, true) + ' to target.' : money(dayBreakeven(d) - realToday, true) + ' to break-even (' + money(dayBreakeven(d), true) + ').') + '</span>' +
       (todayRows ? '<div class="list">' + todayRows + '</div>' : '') +
       '<button class="btn btn-secondary btn-small" data-act="stint-past">Add a stint afterwards</button></section>';
 
     // Week target
-    var weekCard = '<section class="card a-work"><span class="eyebrow l-work">This week · target ' + money(weekTarget(d)) + '</span>' +
+    var weekCard = '<section class="card a-work"><span class="eyebrow l-work">This week · ' + (pre ? 'before the start' : 'target ' + money(weekTarget(d))) + '</span>' +
       '<span class="fig-lg">' + money(earn, true) + '</span><span class="body" style="color:var(--ink)">earned this week, tolls not counted</span>' +
-      bar('work', earn / weekTarget(d), '', '', { onSoft: true }) +
-      '<span class="caption">' + (nDays ? 'Average ' + money(avgDay, true) + ' a day over ' + nDays + ' day' + (nDays === 1 ? '' : 's') + (avgDay >= dayTarget(d) ? ' · on target' : avgDay >= dayBreakeven(d) ? ' · above break-even' : ' · below break-even (' + money(dayBreakeven(d), true) + ')') + '. ' : '') +
+      (pre ? '' : bar('work', earn / weekTarget(d), '', '', { onSoft: true })) +
+      '<span class="caption">' + (nDays ? 'Average ' + money(avgDay, true) + ' a day over ' + nDays + ' day' + (nDays === 1 ? '' : 's') + (pre ? '' : avgDay >= dayTarget(d) ? ' · on target' : avgDay >= dayBreakeven(d) ? ' · above break-even' : ' · below break-even (' + money(dayBreakeven(d), true) + ')') + '. ' : '') +
       season.name + ' forecast: ' + money(forecast) + ' a week.</span></section>';
 
     // Real profit
@@ -1929,7 +1947,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     }).join('');
     var listCard = rows ? '<section class="card"><h3 class="heading">Earlier this week</h3><div class="list">' + rows + '</div></section>' : '';
 
-    return hero('work', 'Work', (schedule(d).same ? 'Driving ' + clockAp(schedule(d).driveStart) + ' to ' + clockAp(schedule(d).homeBy) + ', the same every day.' : schedule(d).study ? 'Study day: no driving today.' : schedule(d).gym ? (schedule(d).backup ? 'Backup day: driving ' : 'Gym day: driving ') + clockAp(schedule(d).driveStart) + ' to ' + clockAp(schedule(d).homeBy) + ', gym at lunch.' : 'Walk day: driving ' + clockAp(schedule(d).driveStart) + ' to ' + clockAp(schedule(d).homeBy) + '.') + ' ' + (phase(d).stipend ? 'Target ' + money(215) + ' a driving day.' : 'Target ' + money(weekTarget(d)) + ' a week, ' + money(phase(d).day) + (phase(d).same ? ' every day.' : ' a driving day, Sunday to Friday.'))) + notice() + live + todayCard + liveCard(d, true) + profitCard + chargeCard + stats + listCard;
+    return hero('work', 'Work', (preStart(d) ? 'From ' + startLabel() + ': ' : '') + (schedule(d).same ? 'Driving ' + clockAp(schedule(d).driveStart) + ' to ' + clockAp(schedule(d).homeBy) + ', the same every day.' : schedule(d).study ? 'Study day: no driving today.' : schedule(d).gym ? (schedule(d).backup ? 'Backup day: driving ' : 'Gym day: driving ') + clockAp(schedule(d).driveStart) + ' to ' + clockAp(schedule(d).homeBy) + ', gym at lunch.' : 'Walk day: driving ' + clockAp(schedule(d).driveStart) + ' to ' + clockAp(schedule(d).homeBy) + '.') + ' ' + (phase(d).stipend ? 'Target ' + money(215) + ' a driving day.' : 'Target ' + money(weekTarget(d)) + ' a week, ' + money(phase(d).day) + (phase(d).same ? ' every day.' : ' a driving day, Sunday to Friday.'))) + notice() + live + todayCard + liveCard(d, true) + profitCard + chargeCard + stats + listCard;
   }
 
   function kindChips(cur, name) {
@@ -2326,7 +2344,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     var menuCard = '<section class="card"><div class="card-head"><h3 class="heading">Dinners this week</h3><span class="caption">Same every week</span></div><div class="list">' + week + '</div></section>';
 
     return hero('health', 'Health', 'Eating well, moving daily, ' + WL.kcal.toLocaleString('en-AU') + ' kcal a day.') + notice() + (d.getHours() >= 18 ? checkinCard(d) : '') + exCard + progressCard() + mealsCard + foodCard(d) + weightCard + histCard + (d.getHours() < 18 ? checkinCard(d) : '') + menuCard + bfCard +
-      '<section class="card"><h3 class="heading">Exercise this week</h3>' + segBar('health', 7, count, 'Days kept') + '<span class="caption">A gym or backup session or a logged walk counts as kept, even without the tick.</span>' + '<div class="list">' + segs + '</div></section>';
+      '<section class="card"><h3 class="heading">Exercise this week</h3>' + segBar('health', 7, count, 'Days kept') + '<span class="caption">' + (preStart(addDays(ws, 6)) ? 'Counting starts ' + startLabel() + '; anything you log before then is kept.' : 'A gym or backup session or a logged walk counts as kept, even without the tick.') + '</span>' + '<div class="list">' + segs + '</div></section>';
   }
 
   function mealByKey(k) { var n = +k.slice(1); return k[0] === 'b' ? BREAKFASTS[n] : k[0] === 's' ? SNACKS[n] : DINNERS[n]; }
@@ -2373,10 +2391,11 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
 
   /* ---------------- food spending: what each shop really cost ---------------- */
   var FOOD_WEEK = 145; // four-meal Aldi menu, an estimate until two real shops are logged
-  // Food weeks run Monday to Sunday; the first one of the Five Year Plan also takes Sunday 27 December (the first batch dinner, eaten again as Monday's lunch).
+  // Food weeks run Monday to Sunday; the first one of the plan also takes the Sunday before the start (the first batch dinner, eaten again as Monday's lunch).
+  var FOOD_SUN = ymd(addDays(parseYmd(PLAN_START), -1));
   function foodIn(ws) {
     var a = ymd(ws), b = ymd(addDays(ws, 7));
-    if (a === '2026-12-28') a = '2026-12-27'; else if (b === '2026-12-28') b = '2026-12-27';
+    if (a === PLAN_START) a = FOOD_SUN; else if (b === PLAN_START) b = FOOD_SUN;
     return state.foodBuys.filter(function (f) { return f.date >= a && f.date < b; });
   }
   function foodWeek(ws) { var spent = sum(foodIn(ws), function (f) { return f.price; }); return { spent: spent, diff: FOOD_WEEK - spent, cashExtra: cashExtraPlan(ws) + FOOD_WEEK - spent }; }
@@ -2384,7 +2403,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   function foodStats(ws) {
     if (!state.foodBuys.length) return null;
     var first = state.foodBuys.reduce(function (m, f) { return f.date < m ? f.date : m; }, state.foodBuys[0].date);
-    var fws = first === '2026-12-27' ? parseYmd('2026-12-28') : weekStart(parseYmd(first));
+    var fws = first === FOOD_SUN ? parseYmd(PLAN_START) : weekStart(parseYmd(first));
     var n = Math.round((ws - fws) / (7 * 864e5));
     if (n < 1) return null;
     var total = 0; for (var i = 0; i < n; i++) total += sum(foodIn(addDays(fws, 7 * i)), function (f) { return f.price; });
@@ -2420,7 +2439,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   function foodCard(d) {
     var ws = weekStart(d), fw = foodWeek(ws), list = foodIn(ws), stores = {}, fs = foodStats(ws);
     list.forEach(function (f) { stores[f.store] = (stores[f.store] || 0) + f.price; });
-    return '<section class="card a-money"><div class="card-head"><span class="eyebrow l-money">Food and coffee · this week</span><span class="caption">' + (ymd(ws) === '2026-12-28' ? 'from Sun 27 Dec' : 'from Mon ' + ws.getDate() + ' ' + MONTHS[ws.getMonth()].slice(0, 3)) + '</span></div>' +
+    return '<section class="card a-money"><div class="card-head"><span class="eyebrow l-money">Food and coffee · this week</span><span class="caption">' + (ymd(ws) === PLAN_START ? 'from ' + shortDate(FOOD_SUN) : 'from Mon ' + ws.getDate() + ' ' + MONTHS[ws.getMonth()].slice(0, 3)) + '</span></div>' +
       '<span class="fig-lg">' + money(fw.spent, true) + ' <span class="caption">of ' + money(FOOD_WEEK) + '</span></span>' + bar('money', fw.spent / FOOD_WEEK, '', '', { lg: true, onSoft: true }) +
       '<span class="body" style="color:var(--ink)">' + (fw.spent === 0 ? 'Nothing bought yet this week. Tap Bought next to each item as you shop.' : fw.diff >= 0 ? money(fw.diff, true) + ' under budget: it goes to this week\'s cash left after everything.' : money(-fw.diff, true) + ' over budget: taken from this week\'s cash extra.') + '</span>' +
       '<div class="kv">' + Object.keys(stores).map(function (s) { return kvRow(esc(s), money(stores[s], true)); }).join('') + (fs ? kvRow('Real weekly average (' + fs.weeks + ' week' + (fs.weeks === 1 ? '' : 's') + ')', money(fs.avg, true)) : '') + kvRow('Cash left after everything this week (plan ' + money(cashExtraPlan(d), true) + ')', money(liveWeek(d).cashExtra, true), 'total') + '</div>' +
@@ -2783,9 +2802,9 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     var w = liveWeek(d), toBe = w.breakEven - w.earn, toT = weekTarget(d) - w.earn;
     var drvLeft = 0; if (!w.over) for (var di2 = 0; di2 < 7; di2++) { var dd2 = addDays(w.ws, di2); if (ymd(dd2) >= ymd(d) && dayTarget(dd2) > 0) drvLeft++; } // study days (stipend phase) don't count
     var head = '<section class="card a-money"><div class="card-head"><span class="eyebrow l-money">This week, live · Mon ' + w.ws.getDate() + ' ' + MONTHS[w.ws.getMonth()].slice(0, 3) + '</span><span class="caption">' + (w.over ? 'final' : w.daysLeft + ' day' + (w.daysLeft === 1 ? '' : 's') + ' to go') + '</span></div>' +
-      '<span class="fig-lg">' + money(w.earn, true) + ' <span class="caption">earned</span></span>' + markBar(w.earn, w.breakEven, weekTarget(d)) +
+      '<span class="fig-lg">' + money(w.earn, true) + ' <span class="caption">earned</span></span>' + (preStart(addDays(w.ws, 6)) ? '<span class="body" style="color:var(--ink)">No targets before the routine starts on ' + startLabel() + '. This week only records what you earn and spend.</span>' : markBar(w.earn, w.breakEven, weekTarget(d)) +
       '<span class="body" style="color:var(--ink)">' + (toBe > 0 ? money(toBe, true) + ' more to break even (' + money(w.breakEven, true) + ' this week' + (drvLeft ? ', ' + money(toBe / drvLeft, true) + ' a driving day' : '') + ').' : 'Break-even reached (' + money(w.breakEven, true) + ').') +
-      ' ' + (toT > 0 ? money(toT, true) + ' to the ' + money(weekTarget(d)) + ' target.' : 'Target reached.') + '</span>' +
+      ' ' + (toT > 0 ? money(toT, true) + ' to the ' + money(weekTarget(d)) + ' target.' : 'Target reached.') + '</span>') +
       '<span class="caption">Cash left after everything this week: <b style="color:var(--' + (w.cashExtra >= 0 ? 'ink' : 'money-label') + ')">' + money(w.cashExtra, true) + '</b> (plan ' + money(cashExtraPlan(d), true) + '). ' + (w.planKeep > w.earn ? 'Earn ' + money(w.planKeep, true) + ' to keep the plan\'s amount.' : '') + '</span>';
     if (compact) return head + '</section>';
     function fxRow(f) { return kvRow(esc(f.name) + (f.fromBills ? '' : ' (plan)') + (f.pct ? ', ' + f.pct + '% business' : ''), minus(f.amt, true)); }
@@ -3300,7 +3319,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     return { exercises: Object.keys(ex).length, sets: strengthSets, cardio: cardio };
   }
   function gymCard(d) {
-    var key = ymd(d), w = workoutFor(d), done = gymSummary(key), nx = d; if (w === 'C') return backupGymCard(d);
+    var key = ymd(d), w = workoutFor(d), done = gymSummary(key), nx = d; if (preStart(d)) { w = null; nx = startDate(); } else if (w === 'C') return backupGymCard(d);
     if (!w) { for (var n = 1; n < 7 && (!workoutFor(nx) || workoutFor(nx) === 'C'); n++) nx = addDays(d, n); }
     var wk = w || workoutFor(nx) || 'A';
     var plan = WORKOUTS[wk].map(function (k) { var e = exDef(k), t = exTarget(k, key);
@@ -3399,7 +3418,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   function clockText(ms) { var s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 3600) + ':' + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60); }
   function pace(min, km) { if (!km) return '–'; var p = min / km; return Math.floor(p) + ':' + pad(Math.round((p % 1) * 60)) + ' /km'; }
   function walkCard(d) {
-    var key = ymd(d), today = state.walks.filter(function (w) { return w.date === key; }), st = walkStart(), planned = !schedule(d).gym;
+    var key = ymd(d), today = state.walks.filter(function (w) { return w.date === key; }), st = walkStart(), planned = !schedule(d).gym && !preStart(d);
     var ws = weekStart(d), wk = inWeek(state.walks, ws), km = sum(wk, function (w) { return w.km; }), min = sum(wk, function (w) { return w.minutes; });
     var all = state.walks.filter(function (w) { return w.km > 0; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     var rows = state.walks.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 5).map(function (w) {
