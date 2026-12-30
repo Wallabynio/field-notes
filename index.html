@@ -457,7 +457,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.19.0';
+  var APP_VERSION = '1.20.0';
   // The routine starts Monday 11 January 2027, the UTS O-week (his word, 30 Dec 2026: "I normally study full steam already in O-weeks, so the plan should start
   // with an O-week instead, and ... with the cooking and dinner of the sunday evening before"), so Sunday 10 January's dinner is the first batch and Monday's lunch.
   // Earlier the same day it was set to 18 January ("it should start on the 18th of January");
@@ -628,6 +628,11 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     Pantry: ['Wholegrain bread (160 g: 4 slices; freeze the loaf)', 'Rolled oats (120 g)', 'Chia seeds (15 g)', 'Frozen mixed berries (300 g)',
       'Unsalted mixed nuts (140 g)', 'Olive oil (≈ 72 mL)', 'Brown rice (120 g)', 'Quinoa (200 g)', 'Dijon mustard (15 g)', 'Ground cumin (6 g)', 'Smoked paprika (4 g)', 'Chilli flakes (2 g)', 'Dried oregano (4 g)', 'Dried dill (2 g)']
   };
+  // Fat Loss Plan (renamed 31 Dec 2026 from the Weight Loss Plan, his words: "i don't want to loose healthy weight only fat"): progress is judged by the
+  // waist and gym strength first, with weight as a rough guide; if the lifts drop for a few weeks, he eats a little more.
+  // FL holds the waist goals and the lift rule; the figures come from the Fat Loss Plan.
+  var FL = { waist: [[102, 'May 2027']], liftWeeks: 3, liftDrop: 0.02, eatMore: 'Eat a little more' };
+  var MAIN_LIFTS = ['legpress', 'chestpress', 'pulldown', 'row', 'shoulderpress'];
   var WL = { start: 120, kcal: 2000, stages: [[108, 'Stage 1', 'May 2027'], [100, 'Stage 2', 'Nov 2027'], [93.5, 'Stage 3', 'mid-2028']] };
 
   /* ---------------- gym: Anytime Fitness Rhodes, 10 minutes' walk from home ---------------- */
@@ -1284,8 +1289,8 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   // 1. Plan to-dos from the Five Year Plan v33: [id, due (or '' for any time), when, title, note, area]. BAS and scholarship rounds are added below.
   var TODOS = [
     ['opening-balances', PLAN_START, '', 'Enter each bank account\'s opening balance', 'Money → Bank accounts → Start: ANZ Plus Everyday and Savings (tax), the balance at the start of the day.', 'money'],
-    ['weigh-first', ymd(addDays(parseYmd(PLAN_START), -1)), '', 'First weigh-in and waist measure', 'Weight Loss Plan: Sunday morning, before breakfast.', 'health'],
-    ['gp-check', '', 'Any time', 'Book the GP check from the Weight Loss Plan', 'Not booked yet. It also covers the walking pace and any knee soreness. Add the date as your own to-do once it is booked.', 'health'],
+    ['weigh-first', ymd(addDays(parseYmd(PLAN_START), -1)), '', 'First weigh-in and waist measure', 'Fat Loss Plan: Sunday morning, before breakfast.', 'health'],
+    ['gp-check', '', 'Any time', 'Book the GP check from the Fat Loss Plan', 'Not booked yet. It also covers the walking pace and any knee soreness. Add the date as your own to-do once it is booked.', 'health'],
     ['affinity-quote', '', 'Any time', 'Ask for the Uber Affinity pay-per-km insurance quote', 'In the Uber Driver app. Enter it under Money → Car handover → Insurance quotes.', 'money'],
     ['ray-ask', '2027-03-07', 'By early March', 'Ask Dr Mukesh Ray to be principal supervisor and agree the topic', 'UTS needs his agreement before you apply. The topics were settled on 22 December 2026 (Study tab, Research path).', 'study'],
     ['proposal', '2027-03-07', 'By early March', 'Write the research proposal', 'Coursework comes first in the evenings, with the proposal alongside until 11 March.', 'study'],
@@ -1317,7 +1322,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     ['plan-a-ray', '', 'Once a job starts', 'Plan A: agree with Dr Ray how part-time research fits a full-time job', 'About 18 hours a week: 2½ hours on five weekday evenings and 5½ hours on Sunday.', 'study'],
     ['plan-a-car-quotes', '2027-11-01', '', 'Plan A: real private insurance, green slip and registration quotes for 2028', 'Only if you have a planning job: the car becomes a private car from 2028 (the plan estimates $150.77 a week with charging).', 'money'],
     ['plan-decide', '2029-01-31', 'End of January 2029', 'Decide Plan A or Plan B', 'Ahead of the 8 March 2029 scholarship round. Plan B (driving, then the stipend) applies if no planning job has started.', 'money'],
-    ['next-plan', '2031-12-26', '', 'Plan the next five years', '', 'rest']
+    ['next-plan', '2031-12-26', '', 'Plan what comes after the Life Plan', '', 'rest']
   ];
   function basTodos() {
     var out = [];
@@ -1351,14 +1356,14 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   function todoCard(d) {
     var key = ymd(d), open = openTodos(key), late = open.filter(function (t) { return t[1] && t[1] < key; }).length;
     return '<section class="card" aria-label="Plan to-dos"><div class="card-head"><h2 class="heading">Plan to-dos</h2><span class="caption">' + (open.length ? open.length + ' open' + (late ? ', ' + late + ' overdue' : '') : 'Nothing due soon') + '</span></div>' +
-      (open.length ? '<div>' + open.slice(0, 5).map(function (t) { return todoRow(t, key); }).join('') + '</div>' : '<span class="body">Each step of the Five Year Plan shows here about a month before it is due.</span>') +
+      (open.length ? '<div>' + open.slice(0, 5).map(function (t) { return todoRow(t, key); }).join('') + '</div>' : '<span class="body">Each step of the Life Plan shows here about a month before it is due.</span>') +
       '<button class="btn btn-secondary btn-small" data-act="todos">All plan to-dos</button></section>';
   }
   function todoSheet() {
     var key = ymd(now()), groups = {};
     allTodos().forEach(function (t) { var g = t[1] ? t[1].slice(0, 4) : 'Any time'; (groups[g] = groups[g] || []).push(t); });
     var order = Object.keys(groups).sort(function (a, b) { return a === 'Any time' ? -1 : b === 'Any time' ? 1 : a < b ? -1 : 1; });
-    openSheet('<h2 class="title" id="sheet-title">Plan to-dos</h2><p class="body" style="margin:0">Everything the Five Year Plan asks of you, by year. BAS and scholarship rounds repeat each year; check UTS\'s dates each year.</p>' +
+    openSheet('<h2 class="title" id="sheet-title">Plan to-dos</h2><p class="body" style="margin:0">Everything the Life Plan asks of you, by year. BAS and scholarship rounds repeat each year; check UTS\'s dates each year.</p>' +
       '<form id="f-todo" style="display:flex;flex-direction:column;gap:10px" novalidate><div class="two"><div class="field"><label for="td-t">Add your own</label><input id="td-t" type="text" maxlength="120" placeholder="What to do"></div>' +
       '<div class="field"><label for="td-d">By (optional)</label><input id="td-d" type="date"></div></div><button type="submit" class="btn btn-secondary btn-small">Add to-do</button></form>' +
       order.map(function (g) { var list = groups[g].sort(function (a, b) { return a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0; });
@@ -1468,7 +1473,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   }
   function handoverSheet() {
     var c = carState();
-    openSheet('<h2 class="title" id="sheet-title">Car handover checklist</h2><p class="body" style="margin:0">From the Five Year Plan. Preparation starts Mon 1 Nov 2027; Splend ends Mon 20 Dec 2027.</p><div>' +
+    openSheet('<h2 class="title" id="sheet-title">Car handover checklist</h2><p class="body" style="margin:0">From the Life Plan. Preparation starts Mon 1 Nov 2027; Splend ends Mon 20 Dec 2027.</p><div>' +
       HANDOVER.map(function (h) { return checkRow('hand', 'data-v="' + h[0] + '"', !!c.t[h[0]], h[1] === 'before' ? 'Before 20 Dec 2027' : 'From 20 Dec 2027', h[2], h[3]); }).join('') +
       '</div><div class="btn-row"><button type="button" class="btn btn-primary" data-act="close">Done</button></div>');
   }
@@ -1770,7 +1775,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   function longViewCard(d) {
     var wn = weekNumber(d), done = COURSE.filter(function (c) { return finalMark(c) != null; }).length;
     return '<section class="card" aria-label="The long view"><h3 class="heading">The long view</h3>' +
-      bar('rest', Math.max(0, wn) / PLAN_WEEKS, 'Five-year plan', wn >= 1 ? 'Year ' + planYear(d) + ' of 5 · week ' + Math.min(wn, PLAN_WEEKS) + ' / ' + PLAN_WEEKS : 'Starts ' + shortDate(PLAN_START) + ' ' + PLAN_START.slice(0, 4)) +
+      bar('rest', Math.max(0, wn) / PLAN_WEEKS, 'Life Plan', wn >= 1 ? 'Year ' + planYear(d) + ' · week ' + Math.min(wn, PLAN_WEEKS) + ' / ' + PLAN_WEEKS : 'Starts ' + shortDate(PLAN_START) + ' ' + PLAN_START.slice(0, 4)) +
       bar('study', done / COURSE.length, 'Master of Urban Planning', done + ' / ' + COURSE.length + ' subjects · ends May 2027') + bar('work', splendInfo(d).pct, 'Splend term', splendInfo(d).left ? 'Ends ' + longDate(splendInfo(d).last) + ' · ' + splendInfo(d).left + ' weeks to go' : 'Finished') + '</section>';
   }
 
@@ -2288,6 +2293,26 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   }
 
 
+  // Gym strength, week by week: each main lift's best estimated one-rep max that week (kg × (1 + reps ÷ 30)) against its own first session,
+  // averaged over the lifts done that week, as a percentage. Only finished weeks count.
+  function strengthWeeks(d) {
+    var cur = ymd(weekStart(d)), base = {}, weeks = {};
+    MAIN_LIFTS.forEach(function (k) {
+      exHistory(k).forEach(function (x) {
+        var best = 0; x.sets.forEach(function (st) { if (st.kg > 0 && st.reps > 0) best = Math.max(best, st.kg * (1 + st.reps / 30)); });
+        if (!best) return; if (!base[k]) base[k] = best;
+        var w = ymd(weekStart(parseYmd(x.date))); if (w >= cur) return;
+        weeks[w] = weeks[w] || {}; weeks[w][k] = Math.max(weeks[w][k] || 0, best / base[k]);
+      });
+    });
+    return Object.keys(weeks).sort().map(function (w) { var v = weeks[w], ks = Object.keys(v); return { ws: w, score: sum(ks, function (k) { return v[k]; }) / ks.length * 100, lifts: ks.length }; });
+  }
+  // The lifts have dropped when each of the last few finished weeks is below the best week before them.
+  function liftsDropping(list) {
+    var n = FL.liftWeeks; if (list.length < n + 1) return false;
+    var before = list.slice(0, -n), peak = Math.max.apply(null, before.map(function (w) { return w.score; }));
+    return list.slice(-n).every(function (w) { return w.score < peak * (1 - FL.liftDrop); });
+  }
   function bodySeries() {
     return Object.keys(state.body).sort().map(function (k) { return Object.assign({ date: k }, state.body[k]); });
   }
@@ -2326,14 +2351,31 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     var waists = series.filter(function (r) { return r.waist > 0; }), bps = series.filter(function (r) { return r.bpSys > 0; });
     var lastWaist = waists.length ? waists[waists.length - 1] : null, lastBp = bps.length ? bps[bps.length - 1] : null;
     var weighDay = d.getDay() === 0 && !(state.body[key] && state.body[key].weight);
-    var weightCard = '<section class="card a-health has-illo">' + illo('scale', 'corner') + '<div class="card-head"><span class="eyebrow l-health">Weight</span><span class="caption">' + esc(stage[1]) + ': ' + stage[0] + ' kg by ' + esc(stage[2]) + '</span></div>' +
-      '<span class="fig-lg">' + (cur != null ? cur.toFixed(1) + ' kg' : 'Not weighed yet') + '</span>' +
-      (cur != null ? '<span class="body">' + (startW - cur >= 0 ? (startW - cur).toFixed(1) + ' kg lost' : (cur - startW).toFixed(1) + ' kg up') + ' since ' + shortDate(weights[0].date) + '. ' + Math.max(0, cur - stage[0]).toFixed(1) + ' kg to ' + stage[1].toLowerCase() + '.</span>' : '<span class="body">First weigh-in: Sunday 27 December, before breakfast.</span>') +
-      bar('health', cur != null ? (prevTarget - cur) / (prevTarget - stage[0]) : 0, '', '', { lg: true, onSoft: true }) +
+    var firstWaist = waists.length ? waists[0] : null, wGoal = null;
+    for (var wg = 0; wg < FL.waist.length; wg++) { wGoal = FL.waist[wg]; if (!lastWaist || lastWaist.waist > FL.waist[wg][0]) break; }
+    var sw = strengthWeeks(d), lastSw = sw.length ? sw[sw.length - 1] : null, sw4 = sw.length >= 5 ? sw[sw.length - 5] : null, dropping = liftsDropping(sw);
+    var fsd = parseYmd(FOOD_SUN), firstSun = DAYS[fsd.getDay()] + ' ' + fsd.getDate() + ' ' + MONTHS[fsd.getMonth()];
+    var weightCard = '<section class="card a-health has-illo">' + illo('scale', 'corner') + '<div class="card-head"><span class="eyebrow l-health">Fat loss</span><span class="caption">Waist and strength first; weight is a rough guide</span></div>' +
+      // Waist
+      '<h4 class="eyebrow">Waist</h4>' +
+      '<span class="fig-lg">' + (lastWaist ? lastWaist.waist.toFixed(1) + ' cm' : 'Not measured yet') + '</span>' +
+      '<span class="body">' + (lastWaist ? (firstWaist && firstWaist.date !== lastWaist.date ? (firstWaist.waist - lastWaist.waist >= 0 ? (firstWaist.waist - lastWaist.waist).toFixed(1) + ' cm smaller' : (lastWaist.waist - firstWaist.waist).toFixed(1) + ' cm bigger') + ' since ' + shortDate(firstWaist.date) + '. ' : 'Measured ' + shortDate(lastWaist.date) + '. ') : 'First measure: ' + firstSun + ', at navel level, with the weigh-in. ') +
+        (wGoal ? 'Goal: under ' + wGoal[0] + ' cm by ' + esc(wGoal[1]) + (lastWaist ? (lastWaist.waist > wGoal[0] ? ', ' + (lastWaist.waist - wGoal[0]).toFixed(1) + ' cm to go.' : ', reached.') : '.') : '') + '</span>' +
+      (waists.length >= 2 ? spark(waists.slice(-12).map(function (r) { return r.waist; }), 'health', 'Waist trend, last ' + Math.min(12, waists.length) + ' measures', shortDate(waists.slice(-12)[0].date), 'latest') : '') +
+      // Gym strength
+      '<h4 class="eyebrow">Gym strength</h4>' +
+      (lastSw ? '<span class="fig-lg">' + (lastSw.score >= 100 ? '+' : '−') + Math.abs(lastSw.score - 100).toFixed(0) + '%</span>' +
+        '<span class="body">' + 'Your main lifts (leg press, chest press, pulldown, row, shoulder press) last week against your first sessions' + (sw4 ? '; ' + (lastSw.score >= sw4.score ? 'up' : 'down') + ' ' + Math.abs(lastSw.score - sw4.score).toFixed(0) + ' points on 4 weeks before' : '') + '.</span>' +
+        (sw.length >= 2 ? spark(sw.slice(-12).map(function (w) { return w.score; }), 'health', 'Strength trend, last ' + Math.min(12, sw.length) + ' weeks', shortDate(sw.slice(-12)[0].ws), 'last week') : '') +
+        (dropping ? '<div class="notice">Your lifts have been lower for ' + FL.liftWeeks + ' weeks in a row. ' + esc(FL.eatMore) + ', so you lose fat and not muscle.</div>' : '')
+        : '<span class="body">Shows after your first full week of gym sessions. If your lifts drop for ' + FL.liftWeeks + ' weeks in a row, it tells you to eat a little more.</span>') +
+      // Weight, a rough guide
+      '<h4 class="eyebrow">Weight, a rough guide</h4>' +
+      '<span class="fig">' + (cur != null ? cur.toFixed(1) + ' kg' : 'Not weighed yet') + '</span>' +
+      (cur != null ? '<span class="body">' + (startW - cur >= 0 ? (startW - cur).toFixed(1) + ' kg less' : (cur - startW).toFixed(1) + ' kg more') + ' since ' + shortDate(weights[0].date) + '. ' + esc(stage[1]) + ': about ' + stage[0] + ' kg by ' + esc(stage[2]) + '.</span>' : '<span class="body">First weigh-in: ' + firstSun + ', before breakfast.</span>') +
       spark(weights.slice(-12).map(function (r) { return r.weight; }), 'health', 'Weight trend, last ' + Math.min(12, weights.length) + ' weigh-ins', weights.length >= 2 ? shortDate(weights.slice(-12)[0].date) : '', weights.length >= 2 ? 'latest' : '') +
       '<div class="kv">' +
       '<span>Average loss, last 4 weeks</span><span class="fig-sm">' + (rate != null ? rate.toFixed(2) + ' kg a week' : '–') + '</span>' +
-      '<span>Waist</span><span class="fig-sm">' + (lastWaist ? lastWaist.waist.toFixed(1) + ' cm' : '–') + '</span>' +
       '<span>Blood pressure</span><span class="fig-sm">' + (lastBp ? lastBp.bpSys + '/' + (lastBp.bpDia || '–') : '–') + '</span></div>' +
       (rate != null && weights.length >= 4 ? '<span class="caption">' + (rate < 0.4 ? 'Under 0.4 kg a week. If it stays there for 3 weeks, first check that every portion is weighed and nothing extra is eaten; if it still stalls, add walking (a longer bay loop or 20 minutes in your free time) rather than eating less than 2,000 kcal.' : rate > 1 ? 'Over 1 kg a week. After the first month, or if you feel tired or faint on shift, add about 150 to 200 kcal (an extra 20 g of nuts or a piece of fruit) and tell the GP.' : rate < 0.5 ? 'Just under the expected 0.55 to 0.75 kg a week. Keep weighing every portion.' : 'On track: the plan expects about 0.55 to 0.75 kg a week; 0.5 to 0.9 needs no change.') + '</span>' : '') +
       '<button class="btn btn-primary btn-small" data-act="weigh">' + icon('plus', 18) + (weighDay ? 'Sunday weigh-in' : 'Log weight, waist or blood pressure') + '</button></section>';
