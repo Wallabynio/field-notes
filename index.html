@@ -457,7 +457,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.20.0';
+  var APP_VERSION = '1.20.1';
   // The routine starts Monday 11 January 2027, the UTS O-week (his word, 30 Dec 2026: "I normally study full steam already in O-weeks, so the plan should start
   // with an O-week instead, and ... with the cooking and dinner of the sunday evening before"), so Sunday 10 January's dinner is the first batch and Monday's lunch.
   // Earlier the same day it was set to 18 January ("it should start on the 18th of January");
@@ -630,8 +630,8 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   };
   // Fat Loss Plan (renamed 31 Dec 2026 from the Weight Loss Plan, his words: "i don't want to loose healthy weight only fat"): progress is judged by the
   // waist and gym strength first, with weight as a rough guide; if the lifts drop for a few weeks, he eats a little more.
-  // FL holds the waist goals and the lift rule, from the Fat Loss Plan v1.19 (31 Dec 2026). The 98 cm, the weekly waist and the 3-week lift rule
-  // are Claude's suggestions (3 weeks because he agreed to "a few weeks"). Rule: if two or more machines stay below their best for 3 weeks in a row,
+  // FL holds the waist goals and the lift rule, from the Fat Loss Plan (31 Dec 2026; he agreed to the 98 cm, the weekly waist, the 3-week rule
+  // and the 150 to 200 kcal: "i agree with all of that so implement it"). Rule: if two or more machines stay below their best for 3 weeks in a row,
   // with normal sleep and no illness, add about 150 to 200 kcal a day until they recover.
   var FL = { waist: [[102, 'May 2027'], [98, 'November 2027'], [94, 'mid-2028']], liftWeeks: 3, liftMachines: 2,
     eatMore: 'If your sleep has been normal and you haven\'t been ill, add about 150 to 200 kcal a day (an extra 20 g of nuts or a piece of fruit) until they recover' };
@@ -1309,7 +1309,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     ['setup-research', '2027-06-30', 'May to June 2027', 'Set up the research: data sources, ethics and Dr Ray\'s feedback on the proposal', '', 'study'],
     ['enrol', '2027-07-01', 'July 2027', 'Research master\'s starts part time: check your enrolment', '', 'study'],
     ['handover', '2027-11-01', '', 'Car handover preparation: work through the checklist', 'Money → Car handover.', 'money'],
-    ['weight-2', '2027-11-30', 'Nov 2027', 'Fat loss stage 2: waist under 98 cm', 'Lifts held or up; weight about 100 kg as a rough guide. The 98 cm is a suggestion.', 'health'],
+    ['weight-2', '2027-11-30', 'Nov 2027', 'Fat loss stage 2: waist under 98 cm', 'Lifts held or up; weight about 100 kg as a rough guide.', 'health'],
     ['capstone-paper', '2027-12-31', 'During 2027', 'Consider a short paper from the 17914 capstone', 'It strengthens later scholarship rounds.', 'study'],
     ['rego-transfer', '2028-01-03', '', 'Transfer the car registration', 'Within 14 days of 20 December: $42 fee plus stamp duty on the market value.', 'money'],
     ['ethics', '2028-06-30', 'During 2028', 'Ethics application', 'Timing to agree with Dr Ray.', 'study'],
@@ -2398,7 +2398,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
       '<span>Average loss, last 4 weeks</span><span class="fig-sm">' + (rate != null ? rate.toFixed(2) + ' kg a week' : '–') + '</span>' +
       '<span>Blood pressure</span><span class="fig-sm">' + (lastBp ? lastBp.bpSys + '/' + (lastBp.bpDia || '–') : '–') + '</span></div>' +
       (rate != null && weights.length >= 4 ? '<span class="caption">' + (rate < 0.4 ? 'Under 0.4 kg a week. If it stays there for 3 weeks, first check that every portion is weighed and nothing extra is eaten; if it still stalls, add walking (a longer bay loop or 20 minutes in your free time) rather than eating less than 2,000 kcal.' : rate > 1 ? 'Over 1 kg a week. After the first month, or if you feel tired or faint on shift, add about 150 to 200 kcal (an extra 20 g of nuts or a piece of fruit) and tell the GP.' : rate < 0.5 ? 'Just under the expected 0.55 to 0.75 kg a week. Keep weighing every portion.' : 'On track: the plan expects about 0.55 to 0.75 kg a week; 0.5 to 0.9 needs no change.') + '</span>' : '') +
-      '<span class="caption">From the Fat Loss Plan: waist under 102 cm by May 2027, under 98 cm by November 2027 and under 94 cm by mid-2028, with lifts held or up. The 98 cm, measuring the waist every Sunday and the 3-week lift rule are suggestions from Claude; change them if they don\'t suit you.</span>' +
+      '<span class="caption">From the Fat Loss Plan: waist under 102 cm by May 2027, under 98 cm by November 2027 and under 94 cm by mid-2028, with lifts held or up. Waist every Sunday, judged on the 4-week trend.</span>' +
       '<button class="btn btn-primary btn-small" data-act="weigh">' + icon('plus', 18) + (weighDay ? 'Sunday weigh-in' : 'Log weight, waist or blood pressure') + '</button></section>';
 
     var hist = weights.slice(-8).reverse().map(function (r) {
