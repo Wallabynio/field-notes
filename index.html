@@ -456,10 +456,11 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.17.0';
-  // The routine starts Monday 4 January 2027 (moved a week on his word, 27 Dec 2026: "delay the Field Notes start by exactly one week";
+  var APP_VERSION = '1.17.1';
+  // The routine starts Monday 18 January 2027 (his word, 30 Dec 2026: "when it comes to what is in the app, yes, it should start on the 18th of January";
+  // before that it moved from 28 December 2026 to 4 January 2027 on 27 Dec 2026: "delay the Field Notes start by exactly one week";
   // the Five Year Plan said Monday 28 December 2026). The plan still runs to Sunday 26 December 2031.
-  var PLAN_START = '2027-01-04', PLAN_END = '2031-12-26';
+  var PLAN_START = '2027-01-18', PLAN_END = '2031-12-26';
   // Before the start nothing is planned or counted: no targets, no missed days, no prompts. Anything logged is kept as usual.
   function preStart(d) { return ymd(d || now()) < PLAN_START; }
   function startDate() { return parseYmd(PLAN_START); }
@@ -1078,8 +1079,8 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   function inWeek(list, ws) { var a = ymd(ws), b = ymd(addDays(ws, 7)); return list.filter(function (r) { return r.date >= a && r.date < b; }); }
   function driveMin(s) { return (Number(s.normalMin) || 0) + (Number(s.homeMin) || 0); }
   function sum(list, f) { return list.reduce(function (t, r) { return t + (Number(f(r)) || 0); }, 0); }
-  function weekNumber(d) { var start = parseYmd(PLAN_START); /* week 1 starts on PLAN_START (Monday 4 Jan 2027) */ var diff = Math.floor((weekStart(d) - start) / 864e5 / 7); return diff + 1; }
-  var PLAN_WEEKS = Math.ceil((Math.round((parseYmd(PLAN_END) - parseYmd(PLAN_START)) / 864e5) + 1) / 7); // Mon 4 Jan 2027 to Fri 26 Dec 2031: 260 weeks (261 from 28 Dec 2026)
+  function weekNumber(d) { var start = parseYmd(PLAN_START); /* week 1 starts on PLAN_START (Monday 18 Jan 2027) */ var diff = Math.floor((weekStart(d) - start) / 864e5 / 7); return diff + 1; }
+  var PLAN_WEEKS = Math.ceil((Math.round((parseYmd(PLAN_END) - parseYmd(PLAN_START)) / 864e5) + 1) / 7); // Mon 18 Jan 2027 to Fri 26 Dec 2031: 258 weeks (261 from 28 Dec 2026, 260 from 4 Jan 2027)
   // Plan years: 1 to Sun 26 Dec 2027, 2 to 31 Dec 2028, then the calendar years 2029, 2030 and 2031 (to 26 Dec).
   function planYear(d) { var k = ymd(d); return k <= '2027-12-26' ? 1 : k <= '2028-12-31' ? 2 : k <= '2029-12-31' ? 3 : k <= '2030-12-31' ? 4 : 5; }
 
