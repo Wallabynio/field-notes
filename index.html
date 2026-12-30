@@ -393,6 +393,7 @@ body.has-live .livebar { display: block; }
 body.has-live main { padding-bottom: calc(210px + env(safe-area-inset-bottom)); }
 .qgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .qgrid button { min-height: 66px; border-radius: 16px; border: none; background: var(--raised); color: var(--ink); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.qgrid button:last-child:nth-child(odd) { grid-column: span 2; }
 .qgrid button small { font-weight: 500; font-size: 12px; color: var(--ink-muted); }
 .sheet.half { max-height: 60%; }
 .grab { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--hair); border: none; padding: 0; margin: -14px 0 -6px; cursor: pointer; flex-shrink: 0; }
@@ -456,7 +457,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.17.2';
+  var APP_VERSION = '1.18.0';
   // The routine starts Monday 11 January 2027, the UTS O-week (his word, 30 Dec 2026: "I normally study full steam already in O-weeks, so the plan should start
   // with an O-week instead, and ... with the cooking and dinner of the sunday evening before"), so Sunday 10 January's dinner is the first batch and Monday's lunch.
   // Earlier the same day it was set to 18 January ("it should start on the 18th of January");
@@ -537,8 +538,9 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   }
   function cashExtraPlan(d) { return phase(d).cash; }
   function dayBreakeven(d) { return phase(d).be; }
-  function dayTarget(d) { var p = phase(d); return p.stipend ? (drivingDay(d) ? 215 : 0) : p.day; } // seven driving days
-  function weekTarget(d) { var p = phase(d); return p.week || p.day * 7; }
+  // From 1.18 the targets follow what you really spend (targetFor below); before the start, and on a study day, the plan's own figure.
+  function dayTarget(d) { var p = phase(d); if (p.stipend && !drivingDay(d)) return 0; var t = liveTarget(d); return t ? t.day : p.stipend ? 215 : p.day; } // seven driving days
+  function weekTarget(d) { var p = phase(d), t = liveTarget(d); return t ? t.week : p.week || p.day * 7; }
   function taxPlan(d) { var t = phase(d).tax; return c2(t[0] + t[1] + t[2]); }
   function chargeDayPlan(d) { var p = phase(d); return p.car && p.step ? p.charge / 7 : 35; }
   // The plan's weekly taxable profit: fares excluding GST less the business share of costs excluding GST (registration has no GST, the phone is 50% business).
@@ -819,7 +821,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   function fromShift(r) { return { id: r.id, date: r.date, normalMin: r.normal_min, homeMin: r.home_min, receipts: Number(r.receipts), km: r.km, note: r.note, grossFares: num(r.gross_fares), uberFees: num(r.uber_fees) }; }
   function fromExpense(r) {
     var legacy = r.business_pct === undefined;
-    return { id: r.id, date: r.date, category: r.category, amount: Number(r.amount), note: r.note, billId: r.bill_id || null, kwh: num(r.kwh), account: r.account || 'everyday',
+    return { id: r.id, date: r.date, category: r.category, amount: Number(r.amount), note: r.note, billId: r.bill_id || null, kwh: num(r.kwh), account: r.account || 'everyday', createdAt: r.created_at || '',
       businessPct: legacy ? catInfo(r.category)[1] : Number(r.business_pct), gst: legacy ? Number(r.amount) / 11 : Number(r.gst), receiptKept: !!r.receipt_kept };
   }
   function fromAssess(r) { return { id: r.id, code: r.subject_code, name: r.name, due: r.due, weight: num(r.weight), status: r.status || 'todo', mark: num(r.mark), plan: Array.isArray(r.plan) ? r.plan : [] }; }
@@ -1745,6 +1747,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
       '<span class="fig-lg">' + money(todayEarn, true) + ' <span class="caption">' + (preStart(d) ? 'earned today' : dayTarget(d) ? 'of ' + money(dayTarget(d)) + ' target' : 'no driving today') + '</span></span>' +
       (preStart(d) ? '' : bar('money', todayEarn / dayTarget(d), '', '', { lg: true })) +
       '<span class="caption">' + (preStart(d) ? 'Targets start ' + startLabel() + '.' : !dayTarget(d) ? 'Study day: no driving planned.' : todayEarn >= dayTarget(d) ? 'Target met for today.' : money(dayTarget(d) - todayEarn, true) + ' to today’s target.') + '</span>' +
+      (preStart(d) || !dayTarget(d) ? '' : '<span class="caption">' + targetWhy(liveTarget(d), true) + '</span>') +
       liveCard(d, true) +
       '<div style="display:flex;gap:16px;align-items:center">' + ring(taxDone / taxGoal, 'money', 'Tax', Math.round(clamp(taxDone / taxGoal) * 100) + '%', false, 'Tax account: ' + money(taxDone, true) + ' of ' + money(taxGoal, true) + ' set aside this week') +
       '<div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:0"><span class="eyebrow l-money">Tax account · this week</span><span class="fig">' + money(taxDone, true) + ' / ' + money(taxGoal, true) + '</span>' +
@@ -1773,7 +1776,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     function q(act, v, label, sub, ic) { return '<button type="button" data-ql="1" data-act="' + act + '"' + (v != null ? ' data-v="' + esc(v) + '"' : '') + '>' + (ic ? icon(ic, 20) : '') + '<span>' + esc(label) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</button>'; }
     openSheet('<h2 class="title" id="sheet-title">Log</h2><div class="qgrid">' +
       (st ? q('stint-stop', null, 'Stop driving', KIND_LABEL[st.kind] + ' since ' + timeOf(st.startedAt), 'stop') : q('stint-start', 'uber', 'Start driving', 'Uber, online', 'car')) +
-      q('charge', null, 'Charged', 'Charging cost', 'bolt') + q('expense', null, 'Expense', 'Anything you paid', 'receipt') +
+      q('charge', null, 'Charged', 'Charging cost', 'bolt') + q('expense', null, 'Expense', 'Anything you paid', 'receipt') + q('unexpected', null, 'Unexpected cost', 'Fund first, then spread', 'receipt') +
       q('study-log', null, 'Study minutes', 'Add to today', 'book') +
       (wk ? q('walk-stop', null, 'Finish walk', Math.round((Date.now() - wk) / 60000) + ' min so far', 'stop') : q('walk-start', null, 'Start a walk', 'Timer', 'walk')) +
       q('weigh', null, 'Weigh-in', 'Weight, waist, BP', 'scale') +
@@ -2615,7 +2618,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
       '<div class="kv">' + kvRow(ph.stipend ? 'Driving receipts (' + ph.n + ' × ' + money(215) + ')' : 'Receipts after fees (' + money(ph.day) + ' × ' + 7 + ' driving days)', money(WT, true), 'total') +
       lines(ph.biz) + lines(bTax) + kvRow('Available after business costs and tax', money(WT - bizT - taxT, true), 'total') +
       (ph.stipend ? kvRow('Stipend (tax free; check with your accountant)', money(ph.weekly, true)) + kvRow('Charging for private driving', minus(15, true)) : '') + lines(budgetPersonal(d)) + kvRow('Cash left after everything (savings and unlisted costs)', money(WT - bizT - taxT - perT + stipX, true), 'total') + '</div>' +
-      '<span class="caption">Break-even: ' + money(dayBreakeven(d), true) + ' a driving day (' + money(ph.stipend ? 0 : dayBreakeven(d) * 7, true) + ' a week). ' + (ph.stipend ? '' : 'Gym: Anytime Fitness Rhodes.' + (ph.same ? ' Out of the cash left, ' + money(45) + ' goes to savings, leaving ' + money(WT - bizT - taxT - perT - 45, true) + '.' : '') + ' ') + 'The tax set-aside is ' + money(taxT, true) + ' a week at this target and moves about 38.2% with every dollar above or below it.' + (ph.car ? ' Car costs are estimates from public prices; replace them with the real quotes from the 1 November 2027 handover preparation.' : '') + '</span></section>';
+      '<span class="caption">Break-even: ' + money(dayBreakeven(d), true) + ' a driving day (' + money(ph.stipend ? 0 : dayBreakeven(d) * 7, true) + ' a week). ' + (ph.stipend ? '' : 'Gym: Anytime Fitness Rhodes.' + (ph.same ? ' Out of the cash left, ' + money(SAVE_WEEK) + ' goes to savings and ' + money(WT - bizT - taxT - perT - SAVE_WEEK, true) + ' to the surprise fund. The live target on This week follows your real costs.' : '') + ' ') + 'The tax set-aside is ' + money(taxT, true) + ' a week at this target and moves about 38.2% with every dollar above or below it.' + (ph.car ? ' Car costs are estimates from public prices; replace them with the real quotes from the 1 November 2027 handover preparation.' : '') + '</span></section>';
 
     var mv = swGet('money', 'week');
     var body = mv === 'tax' ? fold(statementsCard(d)) + catchUpCard() + fold(basCard) + fold(itCard) + fold(lbCard)
@@ -2623,7 +2626,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
         fold(targetCard(d), 'Now ' + money(dayTarget(d)) + ' a day (' + money(weekTarget(d)) + ' a week). Plan B steps: ' + STEPS.slice(1).map(function (x) { return money(x.day); }).join(', ') + ' a day.') +
         fold(stipendCard(d), 'Stipend with 1, 2 or 3 driving days leaves ' + STIPEND.map(function (x) { return money(x[4]); }).join(', ') + ' a week spare.') +
         fold(splendCard(d), splendInfo(d).left ? splendInfo(d).left + ' of ' + splendInfo(d).total + ' weekly payments left; the car is yours on ' + longDate(splendInfo(d).last) + '.' : 'Finished: the car is yours.') + fold(ownCarCard(d)) + fold(carPrepCard(d)) + fold(chargeYearCard(d)) + fold(foodYearCard(d))
-      : liveCard(d) + earnTrendCard(d) + accountsCard(d) + walletCard(d) + billsCard(d) + expCard + taxCard + fold(budgetCard);
+      : liveCard(d) + fold(targetNowCard(d), targetHeadline(d)) + earnTrendCard(d) + accountsCard(d) + walletCard(d) + billsCard(d) + expCard + taxCard + fold(budgetCard);
     return hero('money', 'Money', mv === 'tax' ? 'BAS, income tax, the logbook and statements.' : mv === 'ahead' ? 'The car, the plan steps and the years ahead.' : 'Cash, the Uber balance, bills and the tax account.') + notice() +
       switcher('money', [['week', 'This week'], ['tax', 'Tax'], ['ahead', 'Ahead']], mv) + body;
   }
@@ -2754,8 +2757,8 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     return WEEK_TARGET * 10 / 11 - c.ded;
   })();
   function taxFor(earn, biz) { var gst = earn / 11 - biz.credits, profit = earn * 10 / 11 - biz.ded; return { gst: gst, income: Math.max(0, INCOME_TAX_WEEK + PROFIT_MARGINAL * (profit - PLAN_PROFIT)), profit: profit }; }
-  function liveWeek(d) {
-    var ws = weekStart(d), a = ymd(ws), b = ymd(addDays(ws, 7)), key = ymd(d), over = key >= b;
+  function liveWeek(d, wsIn) { // wsIn: work out that whole week as finished
+    var ws = wsIn || weekStart(d), a = ymd(ws), b = ymd(addDays(ws, 7)), key = wsIn ? b : ymd(d), over = key >= b;
     var idx = Math.min(7, Math.floor((parseYmd(key) - ws) / 864e5)); // days fully gone before today
     var earn = sum(inWeek(state.shifts, ws), function (s) { return s.receipts; });
     var ex = inWeek(state.expenses, ws);
@@ -2793,6 +2796,199 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
       otherBiz: sum(otherBiz, function (e) { return e.amount; }), otherPersonal: sum(otherPersonal, function (e) { return e.amount; }), food: food, foodUsed: foodUsed,
       biz: biz, personal: personal, gst: tax.gst, income: tax.income, tax: totalTax, cashExtra: cashExtra, breakEven: breakEven, planKeep: planKeep,
       setAside: Math.max(0, gstSoFar + incSoFar) };
+  }
+
+  /* ---------------- 1.18: targets that follow what you really spend (his words, 30 Dec 2026) ---------------- */
+  // "at least a weekly 50 dollars target if not more ... evenly share the burden over a week ... a way to log those unexpected expenses ...
+  // sometimes i might just have a better week" and "the new target increment should go up by 5 dollars increments daily so we have nice figures".
+  // Worked out once a week from what was logged before the week starts, so it doesn't move mid-week:
+  // - regular costs (food, charging, bills) use the last 4 weeks' average; a rise lifts the target evenly over the 7 driving days,
+  //   and a net rise of under $5 a week is left to the fund's share;
+  // - an unexpected cost (any expense that isn't charging, an on-shift toll, a bill payment, or one of the weekly bills such as rent) is paid from
+  //   the surprise fund first; what the fund can't cover is spread evenly over the next 4 weeks;
+  // - the daily target is rounded up to the next $5 and never goes below the phase's own figure; the rounding goes to the fund;
+  // - a better week never raises the next target: the extra, after GST and tax, fills the fund to $1,000, then goes to savings; a short week is taken from the fund.
+  // Nothing counts before the start: the fund starts at $0 on Monday 11 January 2027.
+  var SAVE_WEEK = 50, FUND_CAP = 1000, SPREAD_WEEKS = 4, SMALL_RISE = 5, AVG_WEEKS = 4, PERSONAL_CATS = ['Personal', 'Healthcare', 'Household', 'Clothing', 'Gifts', 'Study costs', 'Food on shift'],
+    BIZ_CATS = ['Car servicing and repairs', 'Tyres', 'Car supplies', 'Parking (on shift)', 'Car insurance', 'Green slip (CTP)', 'Registration', 'Roadside assistance', 'Other business'];
+  function up5(v) { return Math.ceil(v / 5 - 1e-9) * 5; }
+  function regularCats(ws) { return ['Charging', 'Tolls (on shift)'].concat(fixedList(ws).map(function (f) { return f[0]; })); }
+  function isOneOff(e, ws) { return !e.billId && regularCats(ws).indexOf(e.category) < 0; }
+  function oneOffsIn(ws) {
+    var a = ymd(ws), b = ymd(addDays(ws, 7));
+    return state.expenses.filter(function (e) { return e.date >= a && e.date < b && e.date >= PLAN_START && isOneOff(e, ws); })
+      .sort(function (x, y) { var a = x.date + (x.createdAt || '~') + x.id, b = y.date + (y.createdAt || '~') + y.id; return a < b ? -1 : a > b ? 1 : 0; });
+  }
+  // What a cost really takes from your cash: a business cost gives back its GST credit and lowers the income tax.
+  function oneOffNet(e, ws) { var p = (e.businessPct || 0) / 100, g = e.gst || 0; return e.amount - g * p - (phase(ws).stipend ? 0 : PROFIT_MARGINAL * (e.amount - g) * p); }
+  // Food: the weeks with shopping logged among the last 4 since the start (2 needed, else the plan's $145).
+  function foodRecent(ws) {
+    var w0 = parseYmd(PLAN_START), n = 0, tot = 0;
+    for (var i = 1; i <= AVG_WEEKS; i++) { var w = addDays(ws, -7 * i); if (w < w0) break; var l = foodIn(w); if (!l.length) continue; n++; tot += sum(l, function (f) { return f.price; }); }
+    return n >= 2 ? { weeks: n, avg: tot / n } : null;
+  }
+  // Charging: the daily average over the last 28 days (14 days of charging needed, else the plan).
+  function chargeRecent(ws) {
+    var b = ymd(ws), a = ymd(addDays(ws, -7 * AVG_WEEKS)), list = state.expenses.filter(function (e) { return e.category === 'Charging' && e.date < b; });
+    if (!list.length) return null;
+    var first = list.reduce(function (m, e) { return e.date < m ? e.date : m; }, list[0].date), from = first > a ? first : a, days = daysBetween(from, b);
+    if (days < 14) return null;
+    return { days: days, perDay: sum(list.filter(function (e) { return e.date >= from; }), function (e) { return e.amount; }) / days };
+  }
+  // Regular bills on the Bills list that the plan doesn't have.
+  function extraBills(ws) {
+    var names = fixedList(ws).map(function (f) { return f[0]; });
+    return state.bills.filter(function (b) { return b.active && names.indexOf(b.category) < 0; }).map(function (b) {
+      var amt = b.amount * (EVERY_WEEKS[b.every] || 0); return { name: b.name, amt: amt, pct: b.businessPct || 0, gst: catInfo(b.category)[2] ? amt / 11 : 0 }; });
+  }
+  // A week's money: with the plan's figures (avg false) or with your recent averages, plus any spread costs (inst).
+  function weekModel(ws, avg, inst) {
+    var p = phase(ws), stp = p.stipend ? p : null, nDrive = 7;
+    if (stp) { nDrive = 0; for (var i = 0; i < 7; i++) if (drivingDay(addDays(ws, i))) nDrive++; }
+    var cr = avg && !stp ? chargeRecent(ws) : null, chargeDay = cr ? cr.perDay : chargeDayPlan(ws), charge = stp ? 35 * nDrive : chargeDay * 7;
+    var fx = avg ? fixedShares(ws) : fixedList(ws).map(function (f) { var amt = f[0] === 'Gym membership' ? gymWeek(ws) : f[0] === 'Subscriptions' ? subsWeek(ws) : f[1]; return { name: f[0], amt: amt, pct: f[2], gst: f[3] ? amt / 11 : 0 }; });
+    var eb = avg ? extraBills(ws) : [], fr = avg ? foodRecent(ws) : null, food = fr ? fr.avg : FOOD_WEEK, ins = inst || [];
+    function isB(c) { return c.pct > 0; }
+    var biz = weekBits([{ amt: charge, pct: 80, gst: charge / 11 }].concat(fx.filter(isB), eb.filter(isB), ins.filter(isB)));
+    var personal = food + sum(fx.concat(eb, ins).filter(function (c) { return !isB(c); }), function (c) { return c.amt; });
+    function tax(e) { var t = taxFor(e, biz); return { gst: t.gst, income: stp ? 0 : t.income }; }
+    function ce(e) { var t = tax(e); return e - biz.full - t.gst - t.income - personal + (stp ? stp.weekly - 15 : 0); }
+    return { p: p, stp: stp, nDrive: nDrive, cr: cr, chargeDay: chargeDay, charge: charge, fx: fx, eb: eb, fr: fr, food: food, biz: biz, personal: personal, tax: tax, ce: ce };
+  }
+  function solveFor(f, goal) { var lo = 0, hi = 20000; for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (f(m) < goal) lo = m; else hi = m; } return hi; }
+  // A week's target: the earnings that keep the plan's cash left after everything with your real costs, in whole $5 a day.
+  function targetCalc(ws, inst) {
+    var p = phase(ws), base = p.week || p.day * 7, baseDay = p.stipend ? 215 : p.day;
+    var plan = weekModel(ws, false, []), reg = weekModel(ws, true, []), real = weekModel(ws, true, inst);
+    var goal = plan.ce(base), short = goal - real.ce(base), regShort = goal - reg.ce(base), day = baseDay, week = base, need = base, nD = p.stipend ? real.nDrive : 7;
+    if (short >= SMALL_RISE && nD > 0) { need = solveFor(real.ce, goal); day = Math.max(baseDay, up5(need / nD)); week = day * nD; }
+    var tx = reg.tax(week), cash = reg.ce(week), back = cash - real.ce(week);
+    return { ws: ws, p: p, base: base, baseDay: baseDay, day: day, week: week, nDrive: nD, need: need, short: short, regShort: regShort, plan: plan, reg: reg, real: real, inst: inst || [],
+      gst: tx.gst, income: tx.income, left: week - reg.biz.full - tx.gst - tx.income, cash: cash, back: back, save: SAVE_WEEK, fund: cash - back - SAVE_WEEK };
+  }
+  // Spread costs that fall in a week: each gives a quarter of what the fund couldn't pay, for 4 weeks from the week after it was paid.
+  function instFor(spreads, ws) {
+    var k = ymd(ws), out = [];
+    spreads.forEach(function (sp) { var n = Math.round((ws - parseYmd(sp.from)) / (7 * 864e5)); if (n < 0 || n >= SPREAD_WEEKS) return;
+      var e = sp.e; out.push({ name: e.note || e.category, amt: e.amount * sp.frac / SPREAD_WEEKS, pct: e.businessPct || 0, gst: (e.gst || 0) * sp.frac / SPREAD_WEEKS, n: n + 1, sp: sp }); });
+    return out;
+  }
+  // The fund and savings, week by week from the start: each finished week's cash left after everything, $50 to savings first,
+  // the rest to the fund (a short week takes from it); above $1,000 the extra goes to savings. A finished week with no earnings logged is left out.
+  var _led = null, _ledKey = '';
+  function ledger() {
+    var cur = weekStart(now());
+    var key = ymd(cur) + '|' + [state.expenses, state.shifts, state.foodBuys, state.bills, state.cashouts].map(function (l) {
+      return l.length + ':' + sum(l, function (r) { return (Number(r.amount) || 0) + (Number(r.receipts) || 0) + (Number(r.price) || 0) + (Number(r.fee) || 0) + (r.active === false ? 0.001 : 0); }).toFixed(3); }).join('|') +
+      '|' + stepNo() + '|' + (localPref('fn-stipend') || '');
+    if (_led && _ledKey === key) return _led;
+    var w0 = parseYmd(PLAN_START), F = 0, saved = 0, spreads = [], weeks = {}, list = [];
+    for (var ws = w0; ws <= cur; ws = addDays(ws, 7)) {
+      var t = targetCalc(ws, instFor(spreads, ws)), avail = Math.max(0, F), rec = { ws: ws, key: ymd(ws), t: t, fundStart: F, done: false };
+      rec.offs = oneOffsIn(ws).map(function (e) {
+        var net = oneOffNet(e, ws), cover = Math.min(avail, net), rest = net - cover, sp = null; avail -= cover;
+        if (rest > 0.005) { sp = { e: e, from: ymd(addDays(ws, 7)), net: net, cover: cover, rest: rest, frac: rest / net }; spreads.push(sp); }
+        return { e: e, net: net, cover: cover, rest: rest, sp: sp };
+      });
+      if (ws < cur) {
+        var lw = liveWeek(null, ws), extra = 0;
+        if (!lw.earn) { rec.skipped = true; weeks[rec.key] = rec; list.push(rec); continue; } // nothing logged that week: left out of the fund and savings
+        F += lw.cashExtra - SAVE_WEEK; if (F > FUND_CAP) { extra = F - FUND_CAP; F = FUND_CAP; } saved += SAVE_WEEK + extra;
+        rec.done = true; rec.earn = lw.earn; rec.cash = lw.cashExtra; rec.toSave = SAVE_WEEK + extra; rec.fundEnd = F;
+      }
+      weeks[rec.key] = rec; list.push(rec);
+    }
+    _led = { weeks: weeks, list: list, fund: F, saved: saved, spreads: spreads, cur: cur }; _ledKey = key;
+    return _led;
+  }
+  function targetFor(ws) { var L = ledger(), r = L.weeks[ymd(ws)]; return r ? r.t : targetCalc(ws, instFor(L.spreads, ws)); }
+  function liveTarget(d) { var ws = weekStart(d || now()); return ymd(ws) < PLAN_START ? null : targetFor(ws); }
+  // The fund as it stands now: the start of this week less what it has paid for this week's unexpected costs.
+  function fundNow() { var L = ledger(), r = L.weeks[ymd(L.cur)]; if (!r) return { f: 0, started: false }; return { f: r.fundStart - sum(r.offs, function (o) { return o.cover; }), started: true, rec: r }; }
+  function signMoney(v) { return (v >= 0 ? '+' : '−') + money(Math.abs(v), true); }
+  // Why the target is what it is, in a sentence or two.
+  function targetWhy(t, short) {
+    var bits = [], r = t.reg, P = r.p;
+    if (r.fr && Math.abs(r.fr.avg - FOOD_WEEK) >= 0.5) bits.push('food averages ' + money(r.fr.avg, true) + ' a week over ' + r.fr.weeks + ' weeks (' + signMoney(r.fr.avg - FOOD_WEEK) + ' on the plan\'s ' + money(FOOD_WEEK) + ')');
+    if (r.cr && Math.abs(r.cr.perDay - t.plan.chargeDay) >= 0.05) bits.push('charging averages ' + money(r.cr.perDay, true) + ' a day (' + signMoney((r.cr.perDay - t.plan.chargeDay) * 7) + ' a week)');
+    r.fx.forEach(function (f, i) { var pl = t.plan.fx[i]; if (f.fromBills && pl && Math.abs(f.amt - pl.amt) >= 0.5) bits.push(f.name + ' ' + money(f.amt, true) + ' a week (' + signMoney(f.amt - pl.amt) + ')'); });
+    if (r.eb.length) bits.push('bills the plan doesn\'t have, ' + money(sum(r.eb, function (b) { return b.amt; }), true) + ' a week');
+    t.inst.forEach(function (x) { bits.push(esc(x.name) + ': ' + money(x.sp.rest, true) + ' the fund couldn\'t pay, week ' + x.n + ' of ' + SPREAD_WEEKS); });
+    var head = 'Why ' + money(t.day) + ' a day: ';
+    if (t.day === t.baseDay) {
+      if (!bits.length) return head + 'the plan\'s own figure' + (P.stipend ? '' : ', over seven driving days') + '.';
+      return head + 'the plan\'s own figure. Your costs: ' + bits.join('; ') + '. ' + (t.short > 0 ? 'That is ' + money(t.short, true) + ' a week less cash, under ' + money(SMALL_RISE) + ', so the fund\'s share covers it.' : 'The target never goes below the plan\'s ' + money(t.baseDay) + '; the saving goes to the fund.');
+    }
+    var mins = P.stipend ? 0 : Math.round((t.day - t.baseDay) / 40 * 60);
+    return head + 'the plan\'s ' + money(t.baseDay) + ', and ' + bits.join('; ') + '. Keeping ' + money(t.plan.ce(t.base), true) + ' cash left after everything needs ' + money(t.need / t.nDrive, true) + ' a day, rounded up to ' + money(t.day) +
+      (t.week - t.need > 0.005 ? '; the extra ' + money(t.week - t.need, true) + ' a week goes to the fund' : '') + '.' + (short ? '' : (mins ? ' That is about ' + mins + ' min more driving a day at ' + money(40) + ' an hour.' : '') + (t.inst.length ? ' It goes back down once the spread costs are paid.' : ''));
+  }
+  function targetHeadline(d) { var pre = preStart(d), t = targetFor(pre ? parseYmd(PLAN_START) : weekStart(d)); return (pre ? 'First week from ' + startLabel() + ': ' : 'This week: ') + money(t.day) + ' a day, ' + money(t.week) + ' a week. ' + targetWhy(t, true).replace(/^Why [^:]*: /, '').replace(/^./, function (c) { return c.toUpperCase(); }); }
+  function oneOffRows(list) {
+    return list.map(function (o) {
+      return '<div class="row"><div class="row-main"><span class="row-title">' + esc(o.e.note || o.e.category) + ' · ' + money(o.e.amount, true) + '</span><span class="row-sub">' + shortDate(o.e.date) + ' · ' + esc(o.e.category) +
+        (o.e.businessPct > 0 ? ' · after GST and tax ' + money(o.net, true) : '') + '. ' + (o.rest > 0.005 ? (o.cover > 0.005 ? 'The fund paid ' + money(o.cover, true) + '; ' : '') + money(o.rest, true) + ' spread over the 4 weeks from ' + shortDate(o.sp.from) + '.' : 'Paid from the fund.') + '</span></div>' +
+        '<button class="link-btn" data-act="del" data-c="expenses" data-id="' + esc(o.e.id) + '" aria-label="Delete this cost">Delete</button></div>';
+    }).join('');
+  }
+  function targetNowCard(d) {
+    var pre = preStart(d), ws = pre ? parseYmd(PLAN_START) : weekStart(d), t = targetFor(ws), L = ledger(), fn = fundNow(), P = t.p, rec = L.weeks[ymd(ws)];
+    var dayWord = P.stipend ? t.nDrive + ' driving day' + (t.nDrive === 1 ? '' : 's') : '7 driving days';
+    var spreadsNow = t.inst, offs = rec ? rec.offs : [];
+    var kv = kvRow('Target (' + money(t.day) + ' × ' + dayWord + ')', money(t.week, true), 'total') + kvRow('GST set-aside', minus(t.gst, true)) + kvRow(P.stipend ? 'Income tax and Medicare (none expected; check with your accountant)' : 'Income tax and Medicare set-aside', minus(t.income, true)) +
+      kvRow('Left after business costs and tax', money(t.left, true)) + kvRow('Cash left after everything', money(t.cash, true), 'total') +
+      (t.back > 0.005 ? kvRow('Back into the fund for spread costs', minus(t.back, true)) : '') + kvRow('To savings', minus(t.save, true)) + kvRow('To the surprise fund', money(t.fund, true));
+    var fundLine = pre ? 'The surprise fund starts at ' + money(0) + ' on ' + startLabel() + '. It fills to ' + money(FUND_CAP) + ', then the extra goes to savings.'
+      : 'Surprise fund now: ' + (fn.f < 0 ? money(-fn.f, true) + ' short; the coming weeks make it up' : money(fn.f, true)) + '. It fills to ' + money(FUND_CAP) + ', then the extra goes to savings. Savings so far: ' + money(L.saved, true) + '.' + (L.list.some(function (r) { return r.skipped; }) ? ' Weeks with no earnings logged are left out.' : '');
+    return '<section class="card a-money"><div class="card-head"><h3 class="heading">' + (pre ? 'First week\'s target' : 'This week\'s target') + '</h3><span class="caption">' + money(t.day) + ' a day</span></div>' +
+      '<span class="fig-lg">' + money(t.week) + ' <span class="caption">a week, ' + dayWord + (pre ? ', from ' + startLabel() : '') + '</span></span>' +
+      '<span class="body" style="color:var(--ink)">' + targetWhy(t) + '</span>' +
+      '<div class="kv">' + kv + '</div>' +
+      '<span class="caption">' + fundLine + ' A better week never raises the next target: the extra, after GST and tax, goes to the fund, then savings.</span>' +
+      (offs.length ? '<h4 class="eyebrow">Unexpected costs this week</h4><div class="list">' + oneOffRows(offs) + '</div>' : '') +
+      (spreadsNow.length ? '<h4 class="eyebrow">Spread over this week</h4><div class="list">' + spreadsNow.map(function (x) { return '<div class="row"><div class="row-main"><span class="row-title">' + esc(x.name) + '</span><span class="row-sub">Week ' + x.n + ' of ' + SPREAD_WEEKS + ': ' + money(x.sp.rest / SPREAD_WEEKS, true) + ' of the ' + money(x.sp.rest, true) + ' the fund couldn\'t pay.</span></div></div>'; }).join('') + '</div>' : '') +
+      '<button class="btn btn-secondary btn-small" data-act="unexpected">Log an unexpected cost</button>' +
+      '<span class="caption">' + (pre ? 'Costs you log before ' + startLabel() + ' are kept, but they don\'t count towards the fund or the target. ' : '') + 'Worked out each Monday from the last 4 weeks of food, charging and bills, so it stays the same all week.</span></section>';
+  }
+  function unexpectedSheet() {
+    var d = now();
+    function opts(list) { return list.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join(''); }
+    openSheet('<h2 class="title" id="sheet-title">Unexpected cost</h2>' +
+      '<form id="f-un" style="display:flex;flex-direction:column;gap:14px" novalidate>' +
+      '<div class="field"><label for="u-what">What was it?</label><input id="u-what" type="text" maxlength="80" placeholder="e.g. dentist, new shoes, a car part" required></div>' +
+      '<div class="two"><div class="field"><label for="u-amt">Amount ($)</label><input id="u-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 300.00" required></div>' +
+      '<div class="field"><label for="u-date">Date</label><input id="u-date" type="date" value="' + ymd(d) + '" required></div></div>' +
+      '<div class="chips" role="radiogroup" aria-label="Personal or business"><button type="button" class="chip" id="u-k-p" role="radio" aria-checked="true" aria-pressed="true">Personal</button><button type="button" class="chip" id="u-k-b" role="radio" aria-checked="false" aria-pressed="false">Business</button></div>' +
+      '<div class="two"><div class="field"><label for="u-cat">Type</label><select id="u-cat">' + opts(PERSONAL_CATS) + '</select></div>' +
+      '<div class="field"><label for="u-acct">Paid from</label><select id="u-acct"><option value="everyday">ANZ Plus Everyday</option><option value="savings">Savings (tax)</option></select></div></div>' +
+      '<span class="hint" id="u-calc"></span>' +
+      '<p class="caption" id="u-err" role="alert" style="margin:0;color:var(--money-label)"></p>' +
+      '<div class="btn-row"><button type="button" class="btn btn-secondary" data-act="close">Cancel</button><button type="submit" class="btn btn-primary">Save cost</button></div></form>');
+    var biz = false, cat = document.getElementById('u-cat'), amt = document.getElementById('u-amt'), dt = document.getElementById('u-date'), calc = document.getElementById('u-calc');
+    function setKind(b) { biz = b; document.getElementById('u-k-p').setAttribute('aria-pressed', String(!b)); document.getElementById('u-k-p').setAttribute('aria-checked', String(!b));
+      document.getElementById('u-k-b').setAttribute('aria-pressed', String(b)); document.getElementById('u-k-b').setAttribute('aria-checked', String(b)); cat.innerHTML = opts(b ? BIZ_CATS : PERSONAL_CATS); update(); }
+    function row() { var a = parseFloat(amt.value) || 0, info = catInfo(cat.value), pct = biz ? info[1] : 0; return { amount: a, category: cat.value, businessPct: pct, gst: info[2] ? a / 11 : 0, date: dt.value || ymd(d) }; }
+    function update() {
+      var e = row(); if (!(e.amount > 0)) { calc.textContent = ''; return; }
+      if (e.date < PLAN_START) { calc.textContent = 'Before ' + startLabel() + ' it is kept, but it doesn\'t count towards the fund or the target.'; return; }
+      var ws = weekStart(parseYmd(e.date)), f = Math.max(0, fundNow().f), net = oneOffNet(e, ws), cover = Math.min(f, net), rest = net - cover;
+      var txt = (biz ? 'After the GST credit and the tax it saves, it costs you ' + money(net, true) + '. ' : '') + 'The surprise fund holds ' + money(f, true) + (rest > 0.005 ? (cover > 0.005 ? ', so it pays ' + money(cover, true) + '. ' : '. ') : ', so it pays all of it and the target stays as it is.');
+      if (rest > 0.005) {
+        var nx = addDays(ws, 7), sp = { e: e, from: ymd(nx), rest: rest, frac: rest / net }, t = targetCalc(nx, instFor(ledger().spreads.concat([sp]), nx));
+        txt += 'The other ' + money(rest, true) + ' is spread over the 4 weeks from ' + shortDate(ymd(nx)) + ': about ' + money(t.day) + ' a day then (' + money(t.week) + ' a week), and back down after.';
+      }
+      calc.textContent = txt;
+    }
+    document.getElementById('u-k-p').addEventListener('click', function () { setKind(false); });
+    document.getElementById('u-k-b').addEventListener('click', function () { setKind(true); });
+    [amt, dt].forEach(function (x) { x.addEventListener('input', update); x.addEventListener('change', update); }); cat.addEventListener('change', update);
+    document.getElementById('f-un').addEventListener('submit', function (ev) {
+      ev.preventDefault(); var e = row(), what = document.getElementById('u-what').value.trim(), err = document.getElementById('u-err');
+      if (!what) { err.textContent = 'Say what it was, so you can find it later.'; return; }
+      if (!(e.amount > 0) || !dt.value) { err.textContent = 'Enter an amount above $0 and a date.'; return; }
+      save('expenses', null, { date: dt.value, category: e.category, amount: Math.round(e.amount * 100) / 100, businessPct: e.businessPct, gst: Math.round(e.gst * 100) / 100, receiptKept: false,
+        note: what, account: document.getElementById('u-acct').value, createdAt: new Date().toISOString() }).then(function () { closeSheet(); toast('Unexpected cost saved'); });
+    });
   }
   // Bar with two marks: break-even and target.
   function markBar(earn, be, target) {
@@ -3650,6 +3846,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     if (act === 'cook') return cookOpen(b.getAttribute('data-k'));
     if (act === 'shift') shiftSheet();
     else if (act === 'expense') expenseSheet();
+    else if (act === 'unexpected') unexpectedSheet();
     else if (act === 'tax') taxSheet();
     else if (act === 'trip') tripSheet(b.getAttribute('data-v'));
     else if (act === 'weigh') bodySheet();
