@@ -457,7 +457,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.18.1';
+  var APP_VERSION = '1.19.0';
   // The routine starts Monday 11 January 2027, the UTS O-week (his word, 30 Dec 2026: "I normally study full steam already in O-weeks, so the plan should start
   // with an O-week instead, and ... with the cooking and dinner of the sunday evening before"), so Sunday 10 January's dinner is the first batch and Monday's lunch.
   // Earlier the same day it was set to 18 January ("it should start on the 18th of January");
@@ -479,7 +479,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   function sameWeek(d) { d = d || now(); return !stipendOn(d); }
   function weekEqHours(d) { var ws = weekStart(d), h = 0; for (var i = 0; i < 7; i++) { var x = schedule(addDays(ws, i)); h += (x.normalMin + x.destMin * 2 / 3) / 60; } return h; } // 40 h 15 min at $230 a day
   var DAY_TARGET = 220;                         // tax-model anchor only: the income-tax line below is set at $1,540 a week and is linear around it
-  var WEEK_TARGET = DAY_TARGET * 7;              // the real targets come from dayTarget(d) and weekTarget(d): $230 a day until the car is yours, then the steps, always seven days
+  var WEEK_TARGET = DAY_TARGET * 7;              // the real targets come from dayTarget(d) and weekTarget(d): $230 a day until the car is yours, then $215 a day once the real car costs are known, always seven days
   var TAX_WEEKLY = 171.56;                       // at target: GST 85.30 + income tax 69.20 + Medicare 17.06
   var TAX_DAILY = TAX_WEEKLY / 7;
   var TAX_MARGINAL = 1 / 11 + 0.30 / 1.1 + 0.02 / 1.1; // 38.2% of each dollar above (or below) target
@@ -504,15 +504,32 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   // with personal costs of $555.96; be = break-even a day over seven days. tt = what the timetable earns at $40 an hour, with its set-aside, left after costs and tax and cash.
   // Five Year Plan v41 (21 Dec 2026). be = break-even a day: full time at 61.8c of cash per $1 of fares (fixed car costs);
   // on a step the costs that rise and fall with driving fall too, so about 40c (the plan's "each $70 a week less costs about $28").
+  // 30 Dec 2026, his word "Yes, $215": one lower target replaces the three steps ($200, $195, $185). $230 a day until the car is yours
+  // and the real insurance and green slip costs are known, then $215 a day over seven days. Go below $215 only when real costs or other income
+  // still leave about $90 a week ($50 savings and about $40 for the surprise fund). Check $215 again with the November 2027 quotes.
+  // Costs that rise and fall with driving scale with the week (carBiz), so the figures are worked out, not typed in.
   var STEPS = [
-    { day: 230, week: 1610, name: 'Full time, own car', when: 'From the handover on 20 December 2027 until the real insurance and green slip costs are known', hours: '42 h 35 min', tt: [1610, 99.88, 108.29, 19.66, 709.83, 153.87], tax: [99.88, 108.29, 19.66], cash: 153.87, be: 194.44 },
-    { day: 200, week: 1400, name: 'Step 1', when: 'Car handed over and the real insurance and green slip costs known (January 2028)', hours: '37 h 20 min (5 h 15 less)', tt: [1400, 83.23, 58.27, 16.33, 603.22, 47.26], tax: [83.23, 58.27, 16.33], cash: 47.26, be: 183.12 },
-    { day: 195, week: 1365, name: 'Step 2', when: 'Six months of real 2028 car costs at or under the estimate (second half of 2028)', hours: '36 h 45 min (5 h 50 less)', tt: [1376.67, 81.65, 53.56, 16.02, 593.96, 38.00], tax: [80.85, 51.15, 15.86], cash: 33.36, be: 183.09 },
-    { day: 185, week: 1295, name: 'Floor', when: 'Never plan below this while there is no stipend (break-even is about $1,281 a week, about $183 a day)', hours: '35 h (7 h 35 less)', tt: [1306.67, 76.90, 39.33, 15.07, 566.15, 10.19], tax: [76.11, 36.90, 14.91], cash: 5.56, be: 183.01 }
+    { day: 230, week: 1610, name: 'Full time, own car', when: 'From the handover on 20 December 2027 until the real insurance and green slip costs are known', hours: '42 h 35 min' },
+    { day: 215, week: 1505, name: 'Lower target', when: 'Once the car is yours and the real insurance and green slip costs are known (January 2028). Go below it only when your real costs or other income still leave about $90 a week', hours: '40 h 15 min (2 h 20 less)' }
   ];
+  // A week with your own car at w a week, seven driving days: costs scaled to the driving, GST, income tax and Medicare, what is left.
+  function ownCarWeek(w) {
+    var f = w / 1505, biz = carBiz(w, f, 'Charging');
+    var bits = weekBits(biz.map(function (r) { var reg = /Registration/.test(r[0]); return { amt: r[1], pct: /Vodafone/.test(r[0]) ? 50 : 80, gst: reg ? 0 : r[1] / 11 }; }));
+    var t = taxFor(w, bits), med = Math.max(0, 0.02 * t.profit), inc = Math.max(0, t.income - med);
+    var set = t.gst + t.income, left = w - bits.full - set;
+    return { w: w, biz: biz, costs: bits.full, gst: c2(t.gst), income: c2(inc), medicare: c2(med), tax: [c2(t.gst), c2(inc), c2(med)], set: c2(set), left: c2(left), cash: c2(left - PERSONAL_WEEK) };
+  }
+  var _stepFig = {};
+  function stepFig(k) {
+    if (_stepFig[k]) return _stepFig[k];
+    var fg = ownCarWeek(STEPS[k].week), lo = 0, hi = 5000;
+    for (var i = 0; i < 50; i++) { var m = (lo + hi) / 2; if (ownCarWeek(m).cash < 0) lo = m; else hi = m; }
+    fg.be = c2(hi / 7); return (_stepFig[k] = fg);
+  }
   // Stipend phase (scholarship, 2026 rate $40,500 a year tax free, about $779 a week): driving days at $215. Shown for planning only.
   var STIPEND = [[1, 215, 262.07, 1.90, 159.07, '5 h 45 min'], [2, 430, 330.45, 16.47, 291.12, '11 h 30 min'], [3, 645, 398.83, 31.04, 423.17, '17 h 15 min']];
-  function stepNo() { var k = 0; try { k = +localStorage.getItem('fn-step') || 0; } catch (x) {} return k >= 0 && k < STEPS.length ? k : 0; }
+  function stepNo() { var k = 0; try { k = +localStorage.getItem('fn-step') || 0; } catch (x) {} return k >= 1 ? 1 : 0; } // an old pick of $200, $195 or $185 reads as $215
   function c2(v) { return Math.round(v * 100) / 100; }
   function phase(d) {
     d = d || now();
@@ -522,9 +539,8 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
         biz: [['Splend', 449.01], ['Charging ($35 × 7)', 245], ['Car cleaning', 35], ['Vodafone ($160.17/month)', 36.96]] };
     }
     if (stipendOn(d)) return stipendPhase(d);
-    var k = stepNo(), st = STEPS[k], w = st.week, f = k ? w / 1505 : 1;
-    var biz = carBiz(k ? w : 1505, f, 'Charging' + (k ? '' : ' ($35 × 7)'));
-    return { car: true, same: true, step: k, name: st.name, day: st.day, week: st.week, tax: st.tax, cash: st.cash, be: st.be, f: f, charge: biz[0][1], biz: biz };
+    var k = stepNo(), st = STEPS[k], fg = stepFig(k);
+    return { car: true, same: true, step: k, name: st.name, day: st.day, week: st.week, tax: fg.tax, cash: fg.cash, be: fg.be, f: st.week / 1505, charge: fg.biz[0][1], biz: fg.biz };
   }
   // Costs that rise and fall with driving (rideshare insurance, the green slip's distance charge, tyres, servicing, small parts, charging) scale with the hours.
   // Each line rounded to the cent; any rounding difference goes on charging so the lines add up to the plan's total.
@@ -542,7 +558,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   function dayTarget(d) { var p = phase(d); if (p.stipend && !drivingDay(d)) return 0; var t = liveTarget(d); return t ? t.day : p.stipend ? 215 : p.day; } // seven driving days
   function weekTarget(d) { var p = phase(d), t = liveTarget(d); return t ? t.week : p.week || p.day * 7; }
   function taxPlan(d) { var t = phase(d).tax; return c2(t[0] + t[1] + t[2]); }
-  function chargeDayPlan(d) { var p = phase(d); return p.car && p.step ? p.charge / 7 : 35; }
+  function chargeDayPlan(d) { var p = phase(d); return p.car && !p.stipend ? p.charge / 7 : 35; }
   // The plan's weekly taxable profit: fares excluding GST less the business share of costs excluding GST (registration has no GST, the phone is 50% business).
   function planProfitWeek(d) {
     var p = phase(d);
@@ -756,9 +772,9 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   // gym Mon, Wed, Fri at Anytime Fitness Rhodes (10 min walk each way, 55 min inside); the Homebush Bay walk the other days, or the gym in the same slot on a backup day.
   // 5 h 05 at the normal rate + 1 h home trip = exactly $230 at $40 an hour. Then 1 h of study while the car charges near home. Free time from 4:00
   // for admin, chores and shopping. Study 2 h 55 a day.
-  // Shorter days (own car, once a step's trigger has happened): the end of the second block is cut by 45 min (step 1, $200 a day), 50 min (step 2, $195)
-  // or 1 h 05 (floor, $185); home, charging and study move earlier and the freed time is free time before dinner. Stipend driving days ($215) are cut 20 min.
-  var STEP_CUT = [0, 45, 50, 65], STIPEND_CUT = 20;
+  // Shorter days: on the lower $215 target (own car, once its trigger has happened) the end of the second block is cut by 20 min ($216.67 at $40 an hour);
+  // home, charging and study move earlier and the freed time is free time before dinner. Stipend driving days ($215) are cut 20 min too.
+  var STEP_CUT = [0, 20], STIPEND_CUT = 20;
   function schedule(d) {
     var dow = d.getDay(), gymDay = GYM_DAYS.indexOf(dow) >= 0;
     if (stipendOn(d) && !drivingDay(d)) return studyDay(d, gymDay);
@@ -1436,8 +1452,8 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   ];
   function carState() { var c = prefObj('fn-car', {}); return { t: c.t || {}, q: c.q || [] }; }
   function quoteEffect(yr) { // at the $1,610 base week from 2028 ($230 a day), 80% business use: a dearer policy means more GST credit and less income tax
-    var dw = (yr - 8000) / 52, gst = c2(99.88 - dw * 0.8 / 11), dp = -dw * 0.8 * 10 / 11, it = c2(Math.max(0, 108.29 + 0.30 * dp)), mc = c2(Math.max(0, 19.66 + 0.02 * dp)), set = c2(gst + it + mc);
-    return { dw: dw, gst: gst, it: it, mc: mc, set: set, net: c2(709.83 - dw + (227.83 - set)), cash: c2(153.87 - dw + (227.83 - set)) };
+    var B = stepFig(0), dw = (yr - 8000) / 52, gst = c2(B.gst - dw * 0.8 / 11), dp = -dw * 0.8 * 10 / 11, it = c2(Math.max(0, B.income + 0.30 * dp)), mc = c2(Math.max(0, B.medicare + 0.02 * dp)), set = c2(gst + it + mc);
+    return { dw: dw, gst: gst, it: it, mc: mc, set: set, net: c2(B.left - dw + (B.set - set)), cash: c2(B.cash - dw + (B.set - set)) };
   }
   function carPrepCard(d) {
     var key = ymd(d), c = carState(), done = HANDOVER.filter(function (h) { return c.t[h[0]]; }).length, live = key >= '2027-10-01' && key <= '2028-03-31';
@@ -1489,18 +1505,14 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   function stepTrigger(d) {
     if (!ownCar(d) || stipendOn(d)) return null;
     var k = stepNo(), t = carState().t;
-    if (k === 0 && t.ins && t.ctp && ymd(d) >= '2028-01-01') return { k: 1, text: 'The car is yours and the real insurance and green slip costs are known, so step 1\'s trigger has happened.' };
-    if (k === 1) {
-      var rc = realCarCosts(d);
-      if (rc && rc.weeks >= 26 && rc.perWeek <= rc.plan) return { k: 2, text: 'Six months of real car costs average ' + money(rc.perWeek, true) + ' a week, at or under the ' + money(rc.plan, true) + ' estimate, so step 2\'s trigger has happened.' };
-    }
+    if (k === 0 && t.ins && t.ctp && ymd(d) >= '2028-01-01') return { k: 1, text: 'The car is yours and the real insurance and green slip costs are known.' };
     return null;
   }
   function triggerCard(d) {
     var tr = stepTrigger(d); if (!tr) return '';
-    var st = STEPS[tr.k];
-    return '<section class="card a-money"><span class="eyebrow l-money">Daily target · ' + esc(st.name) + '</span><span class="body" style="color:var(--ink)">' + esc(tr.text) + ' You can lower the target to ' + money(st.week) + ' a week (about ' + money(st.day) + ' a day, all seven days): about ' + esc(st.hours) + ' of driving a week, set aside ' + money(c2(st.tax[0] + st.tax[1] + st.tax[2]), true) + ' (GST ' + money(st.tax[0], true) + ', income tax ' + money(st.tax[1], true) + ', Medicare ' + money(st.tax[2], true) + '), cash left after everything ' + money(st.cash, true) + ' a week.</span>' +
-      '<div class="btn-row"><button class="btn btn-primary btn-small" data-act="step" data-v="' + tr.k + '">Lower to ' + money(st.week) + ' a week</button></div></section>';
+    var st = STEPS[tr.k], fg = stepFig(tr.k);
+    return '<section class="card a-money"><span class="eyebrow l-money">Daily target · ' + esc(st.name) + '</span><span class="body" style="color:var(--ink)">' + esc(tr.text) + ' You can lower the target to ' + money(st.day) + ' a day (' + money(st.week) + ' a week, all seven days), finishing 20 min earlier: about ' + esc(st.hours) + ' of driving a week. Set aside ' + money(fg.set, true) + ' (GST ' + money(fg.gst, true) + ', income tax ' + money(fg.income, true) + ', Medicare ' + money(fg.medicare, true) + '), left after business costs and tax ' + money(fg.left, true) + ', cash left after everything ' + money(fg.cash, true) + ' a week: ' + money(SAVE_WEEK) + ' to savings and ' + money(fg.cash - SAVE_WEEK, true) + ' to the surprise fund. Check the real quotes first.</span>' +
+      '<div class="btn-row"><button class="btn btn-primary btn-small" data-act="step" data-v="' + tr.k + '">Lower to ' + money(st.day) + ' a day</button></div></section>';
   }
 
   // 5. Stipend phase: set once a scholarship is offered. Driving days at $215; the other days are study days (draft until the full-time week is set).
@@ -2623,7 +2635,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     var mv = swGet('money', 'week');
     var body = mv === 'tax' ? fold(statementsCard(d)) + catchUpCard() + fold(basCard) + fold(itCard) + fold(lbCard)
       : mv === 'ahead' ? longViewCard(d) + fold(planABCard(d), 'Plan A leaves ' + money(800.33, true) + ' a week after tax, HELP and personal costs; Plan B leaves ' + money(cashExtraPlan(d), true) + ' cash.') + triggerCard(d) +
-        fold(targetCard(d), 'Now ' + money(dayTarget(d)) + ' a day (' + money(weekTarget(d)) + ' a week). Plan B steps: ' + STEPS.slice(1).map(function (x) { return money(x.day); }).join(', ') + ' a day.') +
+        fold(targetCard(d), 'Now ' + money(dayTarget(d)) + ' a day (' + money(weekTarget(d)) + ' a week). From January 2028, once the real car costs are known: ' + money(STEPS[1].day) + ' a day.') +
         fold(stipendCard(d), 'Stipend with 1, 2 or 3 driving days leaves ' + STIPEND.map(function (x) { return money(x[4]); }).join(', ') + ' a week spare.') +
         fold(splendCard(d), splendInfo(d).left ? splendInfo(d).left + ' of ' + splendInfo(d).total + ' weekly payments left; the car is yours on ' + longDate(splendInfo(d).last) + '.' : 'Finished: the car is yours.') + fold(ownCarCard(d)) + fold(carPrepCard(d)) + fold(chargeYearCard(d)) + fold(foodYearCard(d))
       : liveCard(d) + fold(targetNowCard(d), targetHeadline(d)) + earnTrendCard(d) + accountsCard(d) + walletCard(d) + billsCard(d) + expCard + taxCard + fold(budgetCard);
@@ -2666,7 +2678,8 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     return '<section class="card"><div class="card-head"><h3 class="heading">Your own car</h3><span class="caption">' + (mine ? 'yours since 20 Dec 2027' : 'from Mon 20 Dec 2027 · ' + days + ' days') + '</span></div>' +
       '<p class="body" style="margin:0">The 2022 Polestar 2 becomes yours for $1 when Splend ends. Splend\'s ' + money(449.01, true) + ' a week stops and these costs start (estimates from public prices, 19 Dec 2026):</p>' +
       '<div class="kv">' + rows.map(function (r) { return kvRow(r[0], money(r[1]) + ' a year'); }).join('') + kvRow('Total', money(18480) + ' a year, ' + money(355.38, true) + ' a week', 'total') + kvRow('Against Splend', money(93.63, true) + ' a week less') + '</div>' +
-      '<span class="caption">GST and tax from 2028 at ' + money(230) + ' a day, seven days (' + money(1610) + ' a week): GST ' + money(99.88, true) + ', income tax ' + money(108.29, true) + ', Medicare ' + money(19.66, true) + ' = ' + money(227.83, true) + ' a week set aside (Splend\'s GST credit and deduction are gone). Left after business costs and tax ' + money(709.83, true) + ', cash left after everything ' + money(153.87, true) + '. On a slow ' + money(220) + ' day (' + money(1540) + ' a week): set aside ' + money(201.11, true) + ', cash left ' + money(110.59, true) + '. On a good ' + money(240) + ' day: set aside ' + money(254.57, true) + ', cash left ' + money(197.13, true) + '.</span>' +
+      (function () { var a = stepFig(0), lo = stepFig(1), sl = ownCarWeek(1540), gd = ownCarWeek(1680);
+        return '<span class="caption">GST and tax from 2028 at ' + money(230) + ' a day, seven days (' + money(1610) + ' a week), with the costs that follow the driving scaled to it: car and business costs ' + money(a.costs, true) + ', GST ' + money(a.gst, true) + ', income tax ' + money(a.income, true) + ', Medicare ' + money(a.medicare, true) + ' = ' + money(a.set, true) + ' a week set aside (Splend\'s GST credit and deduction are gone). Left after business costs and tax ' + money(a.left, true) + ', cash left after everything ' + money(a.cash, true) + '. At the lower ' + money(215) + ' a day (' + money(1505) + ' a week): set aside ' + money(lo.set, true) + ', cash left ' + money(lo.cash, true) + '. On a slow ' + money(220) + ' day: set aside ' + money(sl.set, true) + ', cash left ' + money(sl.cash, true) + '. On a good ' + money(240) + ' day: set aside ' + money(gd.set, true) + ', cash left ' + money(gd.cash, true) + '.</span>'; })() +
       (mine ? '' : '<span class="caption">Mon 1 Nov 2027, handover preparation: insurance with rideshare cover and the green slip from 20 December, registration transfer within 14 days ($42; stamp duty on market value, about ' + money(1000) + ' in all with a buffer), the last Splend-covered service and tyres, a battery health report. Uber\'s in-app insurance quote replaces the estimate.</span>') + '</section>';
   }
   // Daily target, step by step: lower only after each trigger; never below the floor while there is no stipend.
@@ -2692,18 +2705,18 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   function targetCard(d) {
     var mine = ownCar(d), k = mine ? stepNo() : -1;
     var rows = STEPS.map(function (s, i) {
-      var t = c2(s.tax[0] + s.tax[1] + s.tax[2]);
-      return '<div class="row"><div class="row-main"><span class="row-title">' + esc(s.name) + ' · ' + money(s.week) + ' a week, about ' + money(s.day) + ' a day' + (i === k ? ' · now' : '') + '</span>' +
-        '<span class="row-sub">' + esc(s.when) + '. Driving ' + s.hours + '. Set aside ' + money(t, true) + ' (GST ' + money(s.tax[0], true) + ', income tax ' + money(s.tax[1], true) + ', Medicare ' + money(s.tax[2], true) + '); left after costs and tax ' + money(s.cash + PERSONAL_WEEK, true) + '; cash left after everything ' + money(s.cash, true) + '. ' + (i ? 'Shorter days: home ' + dur(STEP_CUT[i]) + ' earlier, at ' + clockAp(895 - STEP_CUT[i]) + '. ' : '') + 'The timetable earns ' + money(s.tt[0], true) + ' a week at $40 an hour: set aside ' + money(c2(s.tt[1] + s.tt[2] + s.tt[3]), true) + ' (GST ' + money(s.tt[1], true) + ', income tax ' + money(s.tt[2], true) + ', Medicare ' + money(s.tt[3], true) + '), left after costs and tax ' + money(s.tt[4], true) + ', cash left after everything ' + money(s.tt[5], true) + '.</span></div>' +
+      var fg = stepFig(i);
+      return '<div class="row"><div class="row-main"><span class="row-title">' + esc(s.name) + ' · ' + money(s.day) + ' a day, ' + money(s.week) + ' a week' + (i === k ? ' · now' : '') + '</span>' +
+        '<span class="row-sub">' + esc(s.when) + '. Driving ' + s.hours + '. Car and business costs ' + money(fg.costs, true) + '. Set aside ' + money(fg.set, true) + ' (GST ' + money(fg.gst, true) + ', income tax ' + money(fg.income, true) + ', Medicare ' + money(fg.medicare, true) + '); left after costs and tax ' + money(fg.left, true) + '; cash left after everything ' + money(fg.cash, true) + ' (' + money(SAVE_WEEK) + ' to savings, ' + money(fg.cash - SAVE_WEEK, true) + ' to the surprise fund). ' + (i ? 'Shorter days: home ' + dur(STEP_CUT[i]) + ' earlier, at ' + clockAp(895 - STEP_CUT[i]) + '.' : '') + '</span></div>' +
         (mine ? '<button class="chip" data-act="step" data-v="' + i + '" aria-pressed="' + (i === k) + '">' + (i === k ? 'On it' : 'Use') + '</button>' : '<span></span>') + '<span></span></div>';
     }).join('');
     var stip = STIPEND.map(function (s) {
       return '<div class="row"><div class="row-main"><span class="row-title">Stipend + ' + s[0] + ' driving day' + (s[0] === 1 ? '' : 's') + ' at ' + money(215) + '</span><span class="row-sub">Stipend about ' + money(779) + ' a week, tax free. Driving ' + money(s[1]) + ' a week (' + s[5] + '), car and business costs ' + money(s[2], true) + ', GST set aside ' + money(s[3], true) + ', income tax ' + money(0) + ' expected (check with your accountant); spare ' + money(s[4], true) + ' a week.</span></div><span></span><span></span></div>';
     }).join('');
     return '<section class="card"><div class="card-head"><h3 class="heading">Daily target, step by step</h3><span class="caption">' + (mine ? 'now ' + money(weekTarget(d)) + ' a week' : money(1610) + ' a week in 2027') + '</span></div>' +
-      '<p class="body" style="margin:0">' + (mine ? 'These steps are Plan B. Lower the target only once a step\'s trigger has happened. Today and the timetable then finish the day earlier. ' + (sb && user && state.dbV6 ? 'Your choice follows your account onto every device.' : 'Your choice is kept on this phone until the one-time database update for version 1.9 is done.') : 'The Splend year stays at ' + money(1610) + ' a week ($230 a day, every day). The steps below are Plan B and can be chosen once the car is yours (from 20 December 2027).') + '</p>' +
+      '<p class="body" style="margin:0">' + (mine ? 'Lower the target to ' + money(STEPS[1].day) + ' only once the car is yours and the real insurance and green slip costs are known. Today and the timetable then finish 20 min earlier. ' + (sb && user && state.dbV6 ? 'Your choice follows your account onto every device.' : 'Your choice is kept on this phone until the one-time database update for version 1.9 is done.') : 'The Splend year stays at ' + money(1610) + ' a week ($230 a day, every day). The lower ' + money(STEPS[1].day) + ' target can be chosen once the car is yours (from 20 December 2027) and the real costs are known.') + '</p>' +
       '<div class="list">' + rows + '</div><h4 class="eyebrow">Once a scholarship starts (target July 2029 through the March 2029 round; fallback January 2030)</h4><div class="list">' + stip + '</div>' +
-      '<span class="caption">From the Five Year Plan: each $70 a week less (about $10 a day over seven days) costs about $28 a week in cash, because costs and the set-aside fall too. Check the stipend-phase tax with your accountant.</span></section>';
+      '<span class="caption">' + money(STEPS[0].week - STEPS[1].week) + ' a week less earned costs ' + money(stepFig(0).cash - stepFig(1).cash, true) + ' a week in cash, because the costs that follow the driving and the set-aside fall too. Go below ' + money(STEPS[1].day) + ' only when your real costs or other income still leave about ' + money(90) + ' a week. Check the stipend-phase tax with your accountant.</span></section>';
   }
   // Real charging average: total charged ÷ days from the first charge up to (not including) the given date.
   function chargeStats(upTo) {
