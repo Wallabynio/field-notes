@@ -457,7 +457,7 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
   'use strict';
 
   /* ---------------- Plan constants ---------------- */
-  var APP_VERSION = '1.18.0';
+  var APP_VERSION = '1.18.1';
   // The routine starts Monday 11 January 2027, the UTS O-week (his word, 30 Dec 2026: "I normally study full steam already in O-weeks, so the plan should start
   // with an O-week instead, and ... with the cooking and dinner of the sunday evening before"), so Sunday 10 January's dinner is the first batch and Monday's lunch.
   // Earlier the same day it was set to 18 January ("it should start on the 18th of January");
@@ -2827,13 +2827,14 @@ details.more[open] { display: flex; flex-direction: column; gap: 12px; }
     for (var i = 1; i <= AVG_WEEKS; i++) { var w = addDays(ws, -7 * i); if (w < w0) break; var l = foodIn(w); if (!l.length) continue; n++; tot += sum(l, function (f) { return f.price; }); }
     return n >= 2 ? { weeks: n, avg: tot / n } : null;
   }
-  // Charging: the daily average over the last 28 days (14 days of charging needed, else the plan).
+  // Charging: the daily average over the last 28 days (14 days of charging in them needed, else the plan).
   function chargeRecent(ws) {
-    var b = ymd(ws), a = ymd(addDays(ws, -7 * AVG_WEEKS)), list = state.expenses.filter(function (e) { return e.category === 'Charging' && e.date < b; });
+    // Only charges inside the window count, from the first of them, so a gap in the log isn't read as free charging.
+    var b = ymd(ws), a = ymd(addDays(ws, -7 * AVG_WEEKS)), list = state.expenses.filter(function (e) { return e.category === 'Charging' && e.date >= a && e.date < b; });
     if (!list.length) return null;
-    var first = list.reduce(function (m, e) { return e.date < m ? e.date : m; }, list[0].date), from = first > a ? first : a, days = daysBetween(from, b);
+    var from = list.reduce(function (m, e) { return e.date < m ? e.date : m; }, list[0].date), days = daysBetween(from, b);
     if (days < 14) return null;
-    return { days: days, perDay: sum(list.filter(function (e) { return e.date >= from; }), function (e) { return e.amount; }) / days };
+    return { days: days, perDay: sum(list, function (e) { return e.amount; }) / days };
   }
   // Regular bills on the Bills list that the plan doesn't have.
   function extraBills(ws) {
